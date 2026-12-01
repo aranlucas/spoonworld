@@ -119,6 +119,17 @@ describe("storage", () => {
     expect(createWorld(next.seed)).toEqual(previous);
   });
 
+  test("version one saves preserve all field-note identifiers in discovery order", () => {
+    const discovered = ["ferry", "rain", "glow", "grove", "sailors"];
+
+    const raw = JSON.stringify({
+      world: { ...createWorld("portable"), version: 1, discovered },
+      history: [],
+    });
+
+    expect(parseSave(raw).world.discovered).toEqual(discovered);
+  });
+
   test("corrupt, oversized, future, and out-of-range saves are rejected", () => {
     const w = createWorld();
 

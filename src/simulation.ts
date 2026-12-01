@@ -8,7 +8,55 @@ export type IngredientId = "herbs" | "water" | "salt" | "chili" | "sugar" | "lem
 
 export type Glyph = "leaf" | "drop" | "salt" | "chili" | "cube" | "lemon" | "jar";
 
-const GuideIdSchema = z.enum(["grove", "sailors", "rain", "glow", "ferry"]);
+export const GUIDE = [
+  {
+    id: "grove",
+    title: "The herb woods",
+    clue: "A place to put down roots",
+    hint: "A few leaves, a drink, and room to take root.",
+    recipe: "Herbs + damp soil",
+    text: "Herbs root in moist ground. Little sproutlings gather where the canopy is kind.",
+    glyph: "leaf",
+  },
+  {
+    id: "sailors",
+    title: "The brine brigade",
+    clue: "A well-seasoned sea",
+    hint: "Some little folk prefer their sea well seasoned.",
+    recipe: "Sea salt → briny water",
+    text: "Salty water welcomes kelp and shell boats. Land plants prefer a lighter pinch.",
+    glyph: "salt",
+  },
+  {
+    id: "rain",
+    title: "A cloud with a kitchen",
+    clue: "Weather from the pantry",
+    hint: "What happens to water when the kitchen warms?",
+    recipe: "Chili + water → rain",
+    text: "Warm, damp air makes a soft rain. The shower waters every patch in the bowl.",
+    glyph: "drop",
+  },
+  {
+    id: "glow",
+    title: "The lantern meadow",
+    clue: "A meadow with its own lights",
+    hint: "Give a growing meadow something sweet.",
+    recipe: "Herbs + sugar",
+    text: "Sweet flowering herbs attract glowbugs. Their lanterns float above the growing meadow.",
+    glyph: "cube",
+  },
+  {
+    id: "ferry",
+    title: "The bubble ferry",
+    clue: "Something lighter than air",
+    hint: "A sour fruit. A quiet powder. Something lighter than air.",
+    recipe: "Lemon + baking soda, on one patch",
+    text: "Acidity and baking soda make fizz. The sproutlings turn the bubbles into tiny flying ferries.",
+    glyph: "lemon",
+  },
+] as const;
+
+const GuideIdSchema = z.enum(GUIDE.map((entry) => entry.id));
 
 const ResidentModeSchema = z.enum(["flying", "sailing", "nesting", "wandering"]);
 
@@ -172,54 +220,6 @@ export const INGREDIENTS: readonly Ingredient[] = [
     color: "#9684a6",
     glyph: "jar",
     effect: "Waits in the soil. Something sour may wake it up.",
-  },
-];
-
-export const GUIDE: readonly GuideEntry[] = [
-  {
-    id: "grove",
-    title: "The herb woods",
-    clue: "A place to put down roots",
-    hint: "A few leaves, a drink, and room to take root.",
-    recipe: "Herbs + damp soil",
-    text: "Herbs root in moist ground. Little sproutlings gather where the canopy is kind.",
-    glyph: "leaf",
-  },
-  {
-    id: "sailors",
-    title: "The brine brigade",
-    clue: "A well-seasoned sea",
-    hint: "Some little folk prefer their sea well seasoned.",
-    recipe: "Sea salt → briny water",
-    text: "Salty water welcomes kelp and shell boats. Land plants prefer a lighter pinch.",
-    glyph: "salt",
-  },
-  {
-    id: "rain",
-    title: "A cloud with a kitchen",
-    clue: "Weather from the pantry",
-    hint: "What happens to water when the kitchen warms?",
-    recipe: "Chili + water → rain",
-    text: "Warm, damp air makes a soft rain. The shower waters every patch in the bowl.",
-    glyph: "drop",
-  },
-  {
-    id: "glow",
-    title: "The lantern meadow",
-    clue: "A meadow with its own lights",
-    hint: "Give a growing meadow something sweet.",
-    recipe: "Herbs + sugar",
-    text: "Sweet flowering herbs attract glowbugs. Their lanterns float above the growing meadow.",
-    glyph: "cube",
-  },
-  {
-    id: "ferry",
-    title: "The bubble ferry",
-    clue: "Something lighter than air",
-    hint: "A sour fruit. A quiet powder. Something lighter than air.",
-    recipe: "Lemon + baking soda, on one patch",
-    text: "Acidity and baking soda make fizz. The sproutlings turn the bubbles into tiny flying ferries.",
-    glyph: "lemon",
   },
 ];
 
