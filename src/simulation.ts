@@ -4,6 +4,14 @@ export const WORLD_VERSION = 1 as const;
 
 export const MAX_HISTORY = 12;
 
+const TICK_CYCLE_LENGTH = 1_000_000_000;
+
+const RESIDENT_COUNT = 12;
+
+const MAX_DOSES = 1_000_000;
+
+const MAX_WORLD_EVENTS = 6;
+
 export type IngredientId = "herbs" | "water" | "salt" | "chili" | "sugar" | "lemon" | "soda";
 
 export type Glyph = "leaf" | "drop" | "salt" | "chili" | "cube" | "lemon" | "jar";
@@ -91,18 +99,21 @@ const WorldEventSchema = z.object({
 const WorldFieldsSchema = z.object({
   version: z.literal(WORLD_VERSION),
   seed: z.string().max(40),
-  tick: z.int().min(0).max(999999999),
+  tick: z
+    .int()
+    .min(0)
+    .max(TICK_CYCLE_LENGTH - 1),
   heat: level,
   humidity: level,
   salinity: level,
   fizz: level,
   cells: z.array(CellSchema).length(61),
-  residents: z.array(ResidentSchema).length(12),
+  residents: z.array(ResidentSchema).length(RESIDENT_COUNT),
   discovered: z
     .array(GuideIdSchema)
     .refine((ids) => new Set(ids).size === ids.length, "Duplicate notes."),
-  doses: z.int().min(0).max(1000000),
-  events: z.array(WorldEventSchema).max(6),
+  doses: z.int().min(0).max(MAX_DOSES),
+  events: z.array(WorldEventSchema).max(MAX_WORLD_EVENTS),
 });
 
 export type GuideId = z.infer<typeof GuideIdSchema>;
@@ -283,7 +294,7 @@ export function createWorld(requestedSeed = "little-soup"): World {
 
   const land = cells.filter((c) => c.land);
 
-  const residents = Array.from({ length: 12 }, (_, id): Resident => ({
+  const residents = Array.from({ length: RESIDENT_COUNT }, (_, id): Resident => ({
     id,
     cell: land[Math.floor(rng() * land.length)].id,
     mood: "wandering",
@@ -315,7 +326,7 @@ export const hexDistance = (a: HexPosition, b: HexPosition): number =>
 
 function record(world: World, text: string) {
   world.events.unshift({ tick: world.tick, text });
-  world.events = world.events.slice(0, 6);
+  world.events = world.events.slice(0, MAX_WORLD_EVENTS);
 }
 
 export const isDry = (cell: Cell): boolean => cell.moisture <= 25;
@@ -352,7 +363,7 @@ export function addIngredient(previous: World, ingredient: IngredientId, cellId:
 
   const world = structuredClone(previous);
   const target = world.cells[cellId];
-  world.doses = Math.min(world.doses + 1, 1000000);
+  world.doses = Math.min(world.doses + 1, MAX_DOSES);
 
   for (const c of world.cells) {
     const distance = hexDistance(c, target);
@@ -486,7 +497,7 @@ export function stepWorld(previous: World, steps = 1): World {
   const world = structuredClone(previous);
 
   for (let i = 0; i < steps; i++) {
-    world.tick = (world.tick + 1) % 1000000000;
+    world.tick = (world.tick + 1) % TICK_CYCLE_LENGTH;
     const rain = isRaining(world);
     world.heat += (26 - world.heat) * 0.002;
     world.humidity += (54 - world.humidity) * 0.003;
