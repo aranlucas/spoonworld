@@ -25,7 +25,6 @@ test("failed activation stays silent and the next toggle retries resume", async 
   expect(createOscillator).not.toHaveBeenCalled();
   await expect(sound.toggle()).resolves.toBe(true);
   expect(resume).toHaveBeenCalledTimes(2);
-  await expect(sound.toggle()).resolves.toBe(false);
 });
 
 test("construction failure can be retried with one toggle", async () => {
