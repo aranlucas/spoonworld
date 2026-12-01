@@ -119,6 +119,41 @@ describe("storage", () => {
     expect(createWorld(next.seed)).toEqual(previous);
   });
 
+  test("version one saves preserve all field-note identifiers in discovery order", () => {
+    const discovered = ["ferry", "rain", "glow", "grove", "sailors"];
+
+    const raw = JSON.stringify({
+      world: { ...createWorld("portable"), version: 1, discovered },
+      history: [],
+    });
+
+    expect(parseSave(raw).world.discovered).toEqual(discovered);
+  });
+
+  test("simulation limits preserve the latest events and history across tick wrap", () => {
+    const previous = {
+      ...createWorld("portable"),
+      tick: 999_999_999,
+      doses: 1_000_000,
+      events: Array.from({ length: 6 }, (_, index) => ({
+        tick: 999_999_998 - index,
+        text: `Earlier observation ${index + 1}`,
+      })),
+    };
+
+    const next = addIngredient(previous, "water", 30);
+    expect(next.doses).toBe(1_000_000);
+    expect(next.events[0].tick).toBe(999_999_999);
+    expect(next.events.slice(1)).toEqual(previous.events.slice(0, 5));
+
+    const wrapped = stepWorld(next);
+    expect(wrapped.tick).toBe(0);
+    expect(parseSave(serializeSave(wrapped, [previous]))).toEqual({
+      world: wrapped,
+      history: [previous],
+    });
+  });
+
   test("corrupt, oversized, future, and out-of-range saves are rejected", () => {
     const w = createWorld();
 
@@ -135,9 +170,12 @@ describe("storage", () => {
       { ...w, discovered: ["grove", "grove"] },
       { ...w, cells: [] },
       { ...w, cells: w.cells.map((c) => ({ ...c, land: !c.land })) },
-      { ...w, residents: [] },
+      { ...w, residents: w.residents.slice(0, -1) },
+      { ...w, tick: 1_000_000_000 },
       { ...w, doses: -1 },
+      { ...w, doses: 1_000_001 },
       { ...w, events: [{ tick: 0, text: "x".repeat(181) }] },
+      { ...w, events: Array.from({ length: 7 }, () => w.events[0]) },
     ];
 
     for (const world of invalid) {
