@@ -24,6 +24,25 @@ export function GuideDialog(props: GuideDialogProps) {
       title="The unexpected field guide."
       subtitle="Follow a clue. Try a combination. Let the bowl surprise you."
     >
+      <details className="how-to">
+        <summary>A few gentle instructions</summary>
+        <p>
+          Choose an ingredient, then tap a patch in the bowl. Nearby patches get a lighter dose. The
+          large button uses your last chosen patch. Worlds evolve once a second. Pause holds the
+          ecology still while you experiment.
+        </p>
+        <p>
+          On a keyboard: 1–7 select ingredients, Enter on the bowl sprinkles, arrow keys choose a
+          patch, Space pauses, and Z undoes. Undo restores the full world before your last pinch,
+          including its field notes. Reset starts this seed again; it can be undone. Change seeds to
+          meet a different island.
+        </p>
+        <p>
+          Everything stays on this device. Export a world to keep it or move it to another browser.
+          After the offline-ready badge appears, the installed app or this URL works without a
+          connection. This is a whimsical ecology, not cooking or science advice.
+        </p>
+      </details>
       <div id="guide-progress">
         <span>
           {world.discovered.length} of {GUIDE.length} wonders found
@@ -85,25 +104,6 @@ export function GuideDialog(props: GuideDialogProps) {
             </li>
           ))}
         </ol>
-      </details>
-      <details className="how-to">
-        <summary>A few gentle instructions</summary>
-        <p>
-          Choose an ingredient, then tap a patch in the bowl. Nearby patches get a lighter dose. The
-          large button uses your last chosen patch. Worlds evolve once a second. Pause holds the
-          ecology still while you experiment.
-        </p>
-        <p>
-          On a keyboard: 1–7 select ingredients, Enter on the bowl sprinkles, arrow keys choose a
-          patch, Space pauses, and Z undoes. Undo restores the full world before your last pinch,
-          including its field notes. Reset starts this seed again; it can be undone. Change seeds to
-          meet a different island.
-        </p>
-        <p>
-          Everything stays on this device. Export a world to keep it or move it to another browser.
-          After the offline-ready badge appears, the installed app or this URL works without a
-          connection. This is a whimsical ecology, not cooking or science advice.
-        </p>
       </details>
     </Dialog>
   );

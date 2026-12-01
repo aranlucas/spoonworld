@@ -405,7 +405,7 @@ h3 {
 }
 .ingredient-key {
   margin-left: auto;
-  font: 8px var(--mono);
+  font: 12px var(--mono);
   color: #616e57;
 }
 .selected-check {
@@ -544,7 +544,7 @@ footer {
   flex-wrap: wrap;
 }
 .save-line button {
-  font: 8px var(--mono);
+  font: 12px var(--mono);
   color: #616e57;
   padding: 0;
   border-bottom: 1px dotted #a6ad98;
@@ -576,7 +576,8 @@ dialog {
   color: var(--ink);
   padding: 28px;
   width: min(640px, calc(100% - 28px));
-  max-height: 87vh;
+  max-height: 87dvh;
+  overscroll-behavior: contain;
   overflow: auto;
   box-shadow: 0 20px 100px #39463229;
 }
@@ -619,7 +620,7 @@ dialog h2 {
 #guide-progress {
   display: flex;
   justify-content: space-between;
-  font: 9px var(--mono);
+  font: 12px var(--mono);
   color: #616e57;
   margin: 25px 0 8px;
 }
@@ -666,14 +667,14 @@ dialog h2 {
   margin: 0 0 6px;
 }
 .guide-entry p {
-  font-size: 11px;
+  font-size: 14px;
   line-height: 1.65;
   color: #616e57;
   margin: 0;
 }
 .recipe {
   display: inline-block;
-  font: 8px var(--mono);
+  font: 12px var(--mono);
   color: #616e57;
   background: #e9efdf;
   padding: 7px 9px;
@@ -688,13 +689,14 @@ dialog h2 {
   flex-shrink: 0;
 }
 .how-to {
-  font-size: 11px;
+  font-size: 14px;
   line-height: 1.75;
   color: #616e57;
   border-top: 1px solid #e1e4d6;
-  padding-top: 16px;
+  margin-top: 16px;
 }
 .how-to summary {
+  padding-block: 12px;
   cursor: pointer;
   color: #5b6d4a;
 }
@@ -838,6 +840,11 @@ dialog h2 {
   background: #e9edde;
   padding: 7px 8px;
   border-radius: 5px;
+}
+.seed-presets button[aria-pressed="true"] {
+  background: var(--ink);
+  color: #fffdf5;
+  box-shadow: inset 0 -3px 0 #89a468;
 }
 #toast {
   position: fixed;
@@ -1226,7 +1233,7 @@ dialog h2 {
   }
   dialog {
     padding: 21px 18px;
-    max-height: 85vh;
+    max-height: 85dvh;
   }
   dialog h2 {
     font-size: 27px;
@@ -1244,15 +1251,9 @@ dialog h2 {
   .guide-entry h3 {
     font-size: 19px;
   }
-  .guide-entry p {
-    font-size: 10px;
-  }
   .dialog-top .eyebrow {
     font-size: 7px;
     max-width: 230px;
-  }
-  .recipe {
-    font-size: 7px;
   }
   #toast {
     font-size: 11px;

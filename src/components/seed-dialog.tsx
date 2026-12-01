@@ -50,7 +50,13 @@ function SeedForm(props: Pick<SeedDialogProps, "seed" | "onSubmit">) {
       />
       <div className="seed-presets">
         {PRESETS.map((preset) => (
-          <button key={preset} type="button" data-seed={preset} onClick={() => setValue(preset)}>
+          <button
+            key={preset}
+            type="button"
+            aria-pressed={value === preset}
+            data-seed={preset}
+            onClick={() => setValue(preset)}
+          >
             {preset}
           </button>
         ))}
