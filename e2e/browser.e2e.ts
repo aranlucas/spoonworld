@@ -147,6 +147,22 @@ test("seed changes produce different terrain and are reversible", async ({ page 
   expect(await snapshot(page)).toEqual(before);
 });
 
+test("dismissing the seed dialog discards the draft and returns focus to its opener", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const opener = page.locator("#seed-open");
+  const input = page.getByLabel("Name your world seed");
+  const seed = await page.locator("#seed-name").innerText();
+
+  await opener.click();
+  await input.fill("unplanted-seed");
+  await page.mouse.click(1, 1);
+  await expect(opener).toBeFocused();
+  await opener.click();
+  await expect(input).toHaveValue(seed);
+});
+
 test("export/import preserves world; invalid file leaves bowl untouched", async ({ page }) => {
   await page.goto("/");
   await pause(page);

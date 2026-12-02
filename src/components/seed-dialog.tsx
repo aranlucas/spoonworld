@@ -24,13 +24,14 @@ export function SeedDialog(props: SeedDialogProps) {
       title="A fresh little beginning."
       subtitle="The same seed grows the same island. Your current world can be restored with Undo."
     >
-      <SeedForm key={String(open)} seed={seed} onSubmit={onSubmit} />
+      {open && <SeedForm seed={seed} onSubmit={onSubmit} />}
     </Dialog>
   );
 }
 
 function SeedForm(props: Pick<SeedDialogProps, "seed" | "onSubmit">) {
-  const [value, setValue] = useState(props.seed);
+  const [draft, setDraft] = useState<string | null>(null);
+  const value = draft ?? props.seed;
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -46,7 +47,7 @@ function SeedForm(props: Pick<SeedDialogProps, "seed" | "onSubmit">) {
         required
         autoComplete="off"
         value={value}
-        onChange={(event) => setValue(event.target.value)}
+        onChange={(event) => setDraft(event.target.value)}
       />
       <div className="seed-presets">
         {PRESETS.map((preset) => (
@@ -55,7 +56,7 @@ function SeedForm(props: Pick<SeedDialogProps, "seed" | "onSubmit">) {
             type="button"
             aria-pressed={value === preset}
             data-seed={preset}
-            onClick={() => setValue(preset)}
+            onClick={() => setDraft(preset)}
           >
             {preset}
           </button>
