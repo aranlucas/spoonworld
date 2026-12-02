@@ -1,4 +1,4 @@
-import { useEffect, useRef, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { Icon } from "../icon.tsx";
 
 interface DialogProps {
@@ -35,36 +35,8 @@ export function Dialog(props: DialogProps) {
     }
   }, [open]);
 
-  const closeOnBackdrop = (event: MouseEvent<HTMLDialogElement>) => {
-    if (event.target !== event.currentTarget) {
-      return;
-    }
-
-    const r = event.currentTarget.getBoundingClientRect();
-
-    if (
-      event.clientX < r.left ||
-      event.clientX > r.right ||
-      event.clientY < r.top ||
-      event.clientY > r.bottom
-    ) {
-      onClose();
-    }
-  };
-
   return (
-    <dialog
-      ref={ref}
-      id={id}
-      aria-labelledby={titleId}
-      onClose={onClose}
-      onClick={closeOnBackdrop}
-      onKeyDown={(event) => {
-        if (event.key === "Escape") {
-          onClose();
-        }
-      }}
-    >
+    <dialog ref={ref} id={id} aria-labelledby={titleId} onClose={onClose} closedby="any">
       <div className="dialog-top">
         <span className="eyebrow">{eyebrow}</span>
         <button

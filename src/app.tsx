@@ -1,11 +1,20 @@
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { registerSW } from "virtual:pwa-register";
-import { describeWorld, weather, GUIDE, INGREDIENTS, type World } from "./simulation.ts";
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import { describeWorld, GUIDE, INGREDIENTS, type World } from "./simulation.ts";
+import { useWorldClock } from "./use-world-clock.ts";
 import type { Game } from "./game.ts";
 import type { Sound } from "./audio.ts";
 import type { WorldCallbacks, WorldRenderer } from "./renderer.ts";
 import { Icon } from "./icon.tsx";
-import { WorldView } from "./components/world-view.tsx";
+import { WorldSection } from "./components/world-section.tsx";
+import { WorldFooter } from "./components/world-footer.tsx";
 import { Pantry } from "./components/pantry.tsx";
 import { GuideDialog } from "./components/guide-dialog.tsx";
 import { SeedDialog } from "./components/seed-dialog.tsx";
@@ -18,8 +27,6 @@ interface Toast {
 }
 
 type OpenDialog = "guide" | "seed" | "patch" | null;
-
-const PERIODS = ["morning", "afternoon", "evening", "night"];
 
 const ARROWS = new Map<string, Direction>([
   ["ArrowLeft", [-1, 0]],
@@ -60,16 +67,9 @@ export function App(props: AppProps) {
       : "",
   );
 
-  const [soundOn, setSoundOn] = useState(false);
-  const [soundBusy, setSoundBusy] = useState(false);
-  const [offline, setOffline] = useState("Local & private");
   const renderer = useRef<WorldRenderer | null>(null);
-  const importFile = useRef<HTMLInputElement>(null);
-  const dialogOpen = useRef(false);
 
-  useEffect(() => {
-    dialogOpen.current = dialog !== null;
-  }, [dialog]);
+  useWorldClock(game, renderer, dialog !== null);
 
   const notify = useCallback((text: string) => {
     setToast({ text });
@@ -77,13 +77,13 @@ export function App(props: AppProps) {
   }, []);
 
   useEffect(() => {
-    const timer = toast ? setTimeout(() => setToast(null), 4500) : undefined;
+    if (!toast) {
+      return;
+    }
 
-    return () => {
-      if (timer !== undefined) {
-        clearTimeout(timer);
-      }
-    };
+    const timer = setTimeout(() => setToast(null), 4500);
+
+    return () => clearTimeout(timer);
   }, [toast]);
 
   const sprinkle = useCallback(
@@ -137,118 +137,62 @@ export function App(props: AppProps) {
 
   useEffect(() => renderer.current?.setTarget(target), [target]);
 
+  const onKey = useEffectEvent((e: KeyboardEvent) => {
+    const element = e.target instanceof HTMLElement ? e.target : null;
+
+    if (
+      element instanceof HTMLInputElement ||
+      element instanceof HTMLTextAreaElement ||
+      dialog !== null ||
+      e.ctrlKey ||
+      e.metaKey ||
+      e.altKey
+    ) {
+      return;
+    }
+
+    if (/^[1-7]$/.test(e.key)) {
+      game.selectIngredient(INGREDIENTS[Number(e.key) - 1].id);
+    }
+
+    if (e.code === "Space" && !["BUTTON", "SUMMARY"].includes(element?.tagName ?? "")) {
+      e.preventDefault();
+      togglePause();
+    }
+
+    if (e.key.toLowerCase() === "z") {
+      undo();
+    }
+
+    if (element?.id !== "world-view") {
+      return;
+    }
+
+    if (e.key === "Enter") {
+      e.preventDefault();
+      sprinkle();
+    }
+
+    const direction = ARROWS.get(e.key);
+
+    if (direction) {
+      e.preventDefault();
+      const { world: w, target: t } = game.getState();
+      const c = w.cells[t];
+      const next = w.cells.find((n) => n.q === c.q + direction[0] && n.r === c.r + direction[1]);
+
+      if (next) {
+        game.setTarget(next.id);
+        setAnnouncement(targetDescription(w, next.id));
+      }
+    }
+  });
+
   useEffect(() => {
-    let last = performance.now();
-    let accumulator = 0;
-
-    let frame = requestAnimationFrame(function clock(now) {
-      const elapsed = Math.min(250, now - last);
-
-      last = now;
-
-      if (!game.getState().paused && !document.hidden && !dialogOpen.current) {
-        accumulator += elapsed;
-      }
-
-      if (accumulator >= 1000) {
-        accumulator -= 1000;
-        game.tick();
-      }
-
-      frame = requestAnimationFrame(clock);
-    });
-
-    const onVisibility = () => {
-      last = performance.now();
-      accumulator = 0;
-      renderer.current?.pause(document.hidden);
-
-      if (document.hidden) {
-        game.persist();
-      }
-    };
-
-    const onPageHide = () => game.persist();
-
-    document.addEventListener("visibilitychange", onVisibility);
-    window.addEventListener("pagehide", onPageHide);
-
-    return () => {
-      cancelAnimationFrame(frame);
-      document.removeEventListener("visibilitychange", onVisibility);
-      window.removeEventListener("pagehide", onPageHide);
-    };
-  }, [game]);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const element = e.target instanceof HTMLElement ? e.target : null;
-
-      if (
-        element instanceof HTMLInputElement ||
-        element instanceof HTMLTextAreaElement ||
-        dialogOpen.current ||
-        e.ctrlKey ||
-        e.metaKey ||
-        e.altKey
-      ) {
-        return;
-      }
-
-      if (/^[1-7]$/.test(e.key)) {
-        game.selectIngredient(INGREDIENTS[Number(e.key) - 1].id);
-      }
-
-      if (e.code === "Space" && !["BUTTON", "SUMMARY"].includes(element?.tagName ?? "")) {
-        e.preventDefault();
-        togglePause();
-      }
-
-      if (e.key.toLowerCase() === "z") {
-        undo();
-      }
-
-      if (element?.id !== "world-view") {
-        return;
-      }
-
-      if (e.key === "Enter") {
-        e.preventDefault();
-        sprinkle();
-      }
-
-      const direction = ARROWS.get(e.key);
-
-      if (direction) {
-        e.preventDefault();
-        const { world: w, target: t } = game.getState();
-        const c = w.cells[t];
-        const next = w.cells.find((n) => n.q === c.q + direction[0] && n.r === c.r + direction[1]);
-
-        if (next) {
-          game.setTarget(next.id);
-          setAnnouncement(targetDescription(w, next.id));
-        }
-      }
-    };
-
     window.addEventListener("keydown", onKey);
 
     return () => window.removeEventListener("keydown", onKey);
-  }, [game, sprinkle, togglePause, undo]);
-
-  useEffect(() => {
-    game.persist();
-
-    if (import.meta.env.PROD && "serviceWorker" in navigator) {
-      registerSW({
-        immediate: true,
-        onRegisteredSW: () =>
-          void navigator.serviceWorker.ready.then(() => setOffline("Offline ready")),
-        onRegisterError: () => setOffline("Offline cache unavailable"),
-      });
-    }
-  }, [game, notify]);
+  }, []);
 
   useEffect(() => {
     window.spoonworld = Object.freeze({
@@ -268,65 +212,6 @@ export function App(props: AppProps) {
       selected: () => ({ ingredient: game.getState().ingredient, target: game.getState().target }),
     });
   }, [game]);
-
-  const toggleSound = async () => {
-    if (soundBusy) {
-      return;
-    }
-
-    setSoundBusy(true);
-
-    try {
-      const enabled = await sound.toggle();
-
-      setSoundOn(enabled);
-
-      if (enabled) {
-        sound.play(0);
-      }
-    } catch {
-      setSoundOn(false);
-      notify("Sound is unavailable in this browser. The bowl is still playable.");
-    } finally {
-      setSoundBusy(false);
-    }
-  };
-
-  const exportWorld = () => {
-    const url = URL.createObjectURL(new Blob([game.exportSave()], { type: "application/json" }));
-    const a = document.createElement("a");
-
-    a.href = url;
-    a.download = `spoonworld-${world.seed.replaceAll(/[^a-z0-9-]/gi, "-")}.json`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    notify("World exported, field notes and undo history included.");
-  };
-
-  const importWorld = async (input: HTMLInputElement) => {
-    const file = input.files?.[0];
-
-    if (!file) {
-      return;
-    }
-
-    try {
-      game.importSave(await file.text());
-      notify("World imported. Undo returns to the previous bowl.");
-    } catch {
-      notify("That file is not a valid Spoonworld save. Your bowl is safe.");
-    } finally {
-      input.value = "";
-    }
-  };
-
-  const conditions = weather(world);
-
-  const levels = [
-    ["heat", "WARMTH", world.heat],
-    ["humidity", "MOISTURE", world.humidity],
-    ["salt", "BRINE", world.salinity],
-  ] as const;
 
   const openGuide = () => setDialog("guide");
 
@@ -360,105 +245,23 @@ export function App(props: AppProps) {
           </p>
         </div>
         <div className="workspace">
-          <section className="world-section" aria-label="Your tiny world">
-            <div className="world-top">
-              <span className="world-label">
-                <i /> YOUR LITTLE WORLD
-              </span>
-              <span className="day-label">
-                DAY <b id="day">{String(Math.floor(world.tick / 40) + 1).padStart(2, "0")}</b>{" "}
-                <span id="day-period">· {PERIODS[Math.floor((world.tick % 40) / 10)]}</span>
-              </span>
-            </div>
-            <WorldView callbacks={worldCallbacks} onReady={onRendererReady} />
-            <div className="canvas-prompt">
-              <span className="pinch-dot" />
-              <span id="canvas-hint">
-                Tap a patch to{" "}
-                {ingredient.id === "water"
-                  ? "splash water"
-                  : `sprinkle ${ingredient.name.toLowerCase()}`}
-                .
-              </span>
-              <button type="button" id="inspect" className="patch-link" onClick={() => openPatch()}>
-                Read this patch <span aria-hidden="true">↗</span>
-              </button>
-            </div>
-            <div className="world-toolbar">
-              <div className="tool-cluster">
-                <button
-                  type="button"
-                  id="undo"
-                  className="tool-button"
-                  title="Undo last pinch (Z)"
-                  disabled={!history.length}
-                  onClick={undo}
-                >
-                  <Icon name="undo" />
-                  <span>Undo</span>
-                </button>
-                <button
-                  type="button"
-                  id="pause"
-                  className="tool-button"
-                  title="Pause or resume (Space)"
-                  aria-pressed={paused}
-                  onClick={togglePause}
-                >
-                  <Icon name={paused ? "play" : "pause"} />
-                  <span>{paused ? "Resume" : "Pause"}</span>
-                </button>
-                <button
-                  type="button"
-                  id="reset"
-                  className="tool-button"
-                  title="Reset this seeded world"
-                  onClick={() => {
-                    game.reset();
-                    notify("A fresh bowl, with the same seed. Undo brings the old one back.");
-                  }}
-                >
-                  <Icon name="reset" />
-                  <span>Reset</span>
-                </button>
-              </div>
-              <button
-                type="button"
-                id="sound"
-                className="tool-button sound-button"
-                aria-pressed={soundOn}
-                disabled={soundBusy}
-                title="Enable gentle sound"
-                onClick={() => {
-                  toggleSound().catch(() => notify("Sound is unavailable in this browser."));
-                }}
-              >
-                <Icon name="sound" />
-                <span>Sound {soundOn ? "on" : "off"}</span>
-              </button>
-            </div>
-            <div className="conditions">
-              <div className="weather">
-                <span id="weather-symbol">{conditions.symbol}</span>
-                <div>
-                  <strong id="weather-name">{conditions.name}</strong>
-                  <p id="weather-note">{conditions.text}</p>
-                </div>
-              </div>
-              <div className="meters">
-                {levels.map(([id, label, value]) => (
-                  <div key={id} className="meter">
-                    <span>
-                      {label} <b id={`${id}-value`}>{Math.round(value)}%</b>
-                    </span>
-                    <div>
-                      <i id={`${id}-bar`} style={{ width: `${value}%` }} />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </section>
+          <WorldSection
+            world={world}
+            ingredient={ingredient}
+            paused={paused}
+            canUndo={history.length > 0}
+            sound={sound}
+            notify={notify}
+            callbacks={worldCallbacks}
+            onRendererReady={onRendererReady}
+            onInspect={() => openPatch()}
+            onUndo={undo}
+            onTogglePause={togglePause}
+            onReset={() => {
+              game.reset();
+              notify("A fresh bowl, with the same seed. Undo brings the old one back.");
+            }}
+          />
           <Pantry
             selected={ingredient}
             targetDescription={targetDescription(world, target)}
@@ -478,52 +281,13 @@ export function App(props: AppProps) {
             Explore the field guide <span>↗</span>
           </button>
         </section>
-        <footer>
-          <div className="seed-line">
-            WORLD SEED{" "}
-            <button type="button" id="seed-open" onClick={() => setDialog("seed")}>
-              <span id="seed-name">{world.seed}</span> <Icon name="leaf" />
-            </button>
-          </div>
-          <div className="save-line">
-            <span id="save-status" className={saving ? "" : "save-failed"}>
-              {saving ? "● Saved on this device" : "○ Save unavailable · export to keep"}
-            </span>
-            <button
-              type="button"
-              id="save-retry"
-              hidden={saving}
-              onClick={() =>
-                notify(
-                  game.persist()
-                    ? "Your world is saved on this device."
-                    : "Saving is still unavailable. Export keeps a portable copy.",
-                )
-              }
-            >
-              Retry save
-            </button>
-            <span id="offline-status">{offline}</span>
-            <button type="button" id="export" onClick={exportWorld}>
-              Export
-            </button>
-            <button type="button" id="import" onClick={() => importFile.current?.click()}>
-              Import
-            </button>
-            <input
-              ref={importFile}
-              id="import-file"
-              type="file"
-              accept=".json,application/json"
-              hidden
-              onChange={(event) => {
-                importWorld(event.currentTarget).catch(() =>
-                  notify("The selected file could not be read."),
-                );
-              }}
-            />
-          </div>
-        </footer>
+        <WorldFooter
+          game={game}
+          seed={world.seed}
+          saving={saving}
+          notify={notify}
+          onOpenSeed={() => setDialog("seed")}
+        />
         <p className="closing-note">No right recipe. No wrong turn. Just a little wonder.</p>
         <p id="world-summary" className="sr-only">
           {describeWorld(world)}
