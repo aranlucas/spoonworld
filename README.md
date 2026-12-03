@@ -26,14 +26,13 @@ Worlds stay in this browser’s local storage. Use **Export** for a portable bac
 
 ## Verify
 
+On a fresh Linux machine, run `pnpm exec playwright install-deps chromium` once to provision the system libraries. After installing the project dependencies, run the same checks as the pre-push hook:
+
 ```sh
-pnpm check                         # lint, format, typecheck, unit tests, build
-pnpm exec playwright install chromium --only-shell
-pnpm test:browser                  # needs a prior pnpm build
-pnpm test:e2e                      # deterministic reliability journeys; same production build
+CI=1 E2E_TELEMETRY_DISABLED=1 pnpm run check:ci
 ```
 
-On a fresh Linux machine, run `pnpm exec playwright install-deps chromium` once to provision the system libraries. Both browser suites use the pinned Chromium headless shell and start their own production preview on port 4188. Leave that port free. For installed Chrome, use `PLAYWRIGHT_CHANNEL=chrome pnpm test:browser`. Screenshots, accessibility results, and the short runtime sample are written to gitignored `test-results/`.
+`pnpm check` runs lint, formatting, typechecking, unit tests, and the production build. `check:ci` also installs the pinned Chromium headless shell and runs `pnpm test:browser` and `pnpm test:e2e` against that build. Both suites start their own preview on port 4188. Leave that port free. For installed Chrome, use `PLAYWRIGHT_CHANNEL=chrome pnpm test:browser`. Screenshots, accessibility results, and the short runtime sample are written to gitignored `test-results/`.
 
 The `e2e` runner (`tester-army/e2e`) adds deterministic sound-recovery, canceled-pointer, and discovery/persistence/undo journeys with `@e2e-dev/web`. No model or credentials are needed. CI uploads browser reports and failure traces. Its optional `reproduce-baseline` dispatch input runs the same journeys against the audited pre-fix runtime and verifies both defect assertions fail while the persistence journey passes.
 
