@@ -28,7 +28,6 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
 
       # Installs pnpm (packageManager) and Node.js (.node-version), restores
@@ -53,7 +52,7 @@ jobs:
             run: pnpm build
 
       - name: Install Chromium for end-to-end tests
-        run: pnpm exec e2e-web install chromium --with-deps
+        run: pnpm exec playwright install chromium --only-shell
 
       - name: End-to-end tests
         run: pnpm test:browser
