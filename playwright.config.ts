@@ -5,8 +5,8 @@ export default defineConfig({
   testMatch: "**/*.e2e.ts",
   forbidOnly: !!process.env.CI,
   retries: 0,
-  workers: 1,
-  fullyParallel: false,
+  workers: 2,
+  fullyParallel: true,
   timeout: 30000,
   reporter: [["list"], ["json", { outputFile: "test-results/browser-results.json" }]],
   use: {
