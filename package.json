@@ -18,6 +18,7 @@
     "format:check": "oxfmt --check",
     "lint": "oxlint .",
     "check": "pnpm lint && pnpm format:check && pnpm typecheck && pnpm test && pnpm build",
+    "check:ci": "pnpm check && pnpm exec playwright install chromium --only-shell && pnpm test:browser && pnpm test:e2e",
     "lint:fix": "oxlint --fix",
     "test:e2e": "e2e run"
   },
