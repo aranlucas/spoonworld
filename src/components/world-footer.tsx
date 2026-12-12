@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { registerSW } from "virtual:pwa-register";
 import type { Game } from "../game.ts";
+import { MAX_SAVE_BYTES } from "../storage.ts";
 import { Icon } from "../icon.tsx";
 
 interface WorldFooterProps {
@@ -45,6 +46,12 @@ export function WorldFooter({ game, seed, saving, notify, onOpenSeed }: WorldFoo
     }
 
     try {
+      if (file.size > MAX_SAVE_BYTES) {
+        notify("That save is too large. Your bowl is safe.");
+
+        return;
+      }
+
       game.importSave(await file.text());
       notify("World imported. Undo returns to the previous bowl.");
     } catch {

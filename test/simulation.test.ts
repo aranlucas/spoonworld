@@ -10,7 +10,7 @@ import {
   hashSeed,
   type IngredientId,
 } from "@/simulation.ts";
-import { parseSave, serializeSave, saveWorld, loadSave } from "@/storage.ts";
+import { MAX_SAVE_BYTES, parseSave, serializeSave, saveWorld, loadSave } from "@/storage.ts";
 
 describe("simulation", () => {
   test("Unicode seed hashes remain compatible with saved worlds", () => {
@@ -134,6 +134,16 @@ describe("storage", () => {
       world: wrapped,
       history: [previous],
     });
+  });
+
+  test("the save limit counts UTF-8 bytes and accepts the exact boundary", () => {
+    const world = createWorld("café");
+    const save = serializeSave(world, []);
+    const padding = " ".repeat(MAX_SAVE_BYTES - new Blob([save]).size);
+    const atLimit = save + padding;
+
+    expect(parseSave(atLimit).world).toEqual(world);
+    expect(() => parseSave(atLimit + " ")).toThrow(/too large/);
   });
 
   test("corrupt, oversized, future, and out-of-range saves are rejected", () => {

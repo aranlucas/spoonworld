@@ -20,7 +20,7 @@ export type LoadResult =
 export type SaveStorage = Pick<Storage, "getItem" | "setItem">;
 
 export function parseSave(raw: string): SaveData {
-  if (raw.length > MAX_SAVE_BYTES) {
+  if (raw.length > MAX_SAVE_BYTES || new TextEncoder().encode(raw).byteLength > MAX_SAVE_BYTES) {
     throw new Error("This world file is too large or unreadable.");
   }
 

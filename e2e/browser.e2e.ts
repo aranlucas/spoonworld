@@ -184,6 +184,13 @@ test("export/import preserves world; invalid file leaves bowl untouched", async 
   await expect(page.locator("#toast")).toContainText("World imported");
   expect(await snapshot(page)).toEqual(before);
   await page.locator("#import-file").setInputFiles({
+    name: "too-large.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(exported.padEnd(400_001)),
+  });
+  await expect(page.locator("#toast")).toContainText("too large");
+  expect(await snapshot(page)).toEqual(before);
+  await page.locator("#import-file").setInputFiles({
     name: "broken.json",
     mimeType: "application/json",
     buffer: Buffer.from('{"hello":42}'),
