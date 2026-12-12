@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from "react";
 import {
   hasBubbleFerries,
   INGREDIENTS,
@@ -5,7 +6,13 @@ import {
   type IngredientId,
   type World,
 } from "../simulation.ts";
-import { patchName, patchObservation, residentName } from "../naturalist.ts";
+import {
+  patchName,
+  patchObservation,
+  patchReadings,
+  residentName,
+  type SprinkleNote,
+} from "../naturalist.ts";
 import { Icon } from "../icon.tsx";
 import { Dialog } from "./dialog.tsx";
 import { pinchLabel } from "../pantry-label.ts";
@@ -20,9 +27,66 @@ const METERS = [
   ["Flowers", "flowers"],
 ] as const;
 
+const READINGS = [
+  ...METERS,
+  ["Bowl warmth", "heat"],
+  ["Humidity", "humidity"],
+  ["Brine", "salinity"],
+  ["Fizz", "fizz"],
+] as const;
+
+interface SprinkleComparisonProps {
+  note: SprinkleNote;
+  world: World;
+}
+
+function SprinkleComparison({ note, world }: SprinkleComparisonProps) {
+  const { before, after } = note;
+  const item = INGREDIENTS.find((i) => i.id === note.ingredient);
+  const now = patchReadings(world, after.id);
+  const elapsed = world.tick !== note.tick;
+  const changes = READINGS.filter(([, key]) => Math.round(before[key]) !== Math.round(after[key]));
+
+  return (
+    <div className="sprinkle-comparison">
+      <h3>
+        {item && <Icon name={item.glyph} />}
+        {item?.name} on patch {after.id + 1}
+      </h3>
+      {changes.length === 0 ? (
+        <p>No change in the rounded readings.</p>
+      ) : (
+        <table aria-label="Last sprinkle">
+          <thead>
+            <tr>
+              <th scope="col">Reading</th>
+              <th scope="col">Before</th>
+              <th scope="col">After</th>
+              {elapsed && <th scope="col">Now</th>}
+            </tr>
+          </thead>
+          <tbody>
+            {changes.map(([label, key]) => (
+              <tr key={key}>
+                <th scope="row">{label}</th>
+                <td>{Math.round(before[key])}%</td>
+                <td>
+                  <strong>{Math.round(after[key])}%</strong>
+                </td>
+                {elapsed && <td>{Math.round(now[key])}%</td>}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </div>
+  );
+}
+
 interface PatchDialogProps {
   open: boolean;
   world: World;
+  lastSprinkle: SprinkleNote | null;
   target: number;
   ingredient: Ingredient;
   canUndo: boolean;
@@ -52,9 +116,15 @@ function chemistryNote(world: World, target: number): string {
 }
 
 export function PatchDialog(props: PatchDialogProps) {
-  const { open, world, target, ingredient, canUndo } = props;
+  const { open, world, lastSprinkle, target, ingredient, canUndo } = props;
   const cell = world.cells[target];
   const names = world.residents.filter((r) => r.cell === target).map(residentName);
+  const actions = useRef<HTMLDivElement>(null);
+
+  // A longer comparison can push the next sprinkle and Undo below the fold.
+  useLayoutEffect(() => {
+    actions.current?.scrollIntoView({ block: "nearest" });
+  }, [lastSprinkle]);
 
   return (
     <Dialog
@@ -100,6 +170,11 @@ export function PatchDialog(props: PatchDialogProps) {
           ? `Home patch for ${names.join(", ")}. Sailors and ferry riders can be away exploring.`
           : "No sproutlings call this patch home just now. They look for kind meadows."}
       </p>
+      <div role="status" aria-atomic="true">
+        {open && lastSprinkle?.after.id === target && (
+          <SprinkleComparison note={lastSprinkle} world={world} />
+        )}
+      </div>
       <label className="notebook-label" htmlFor="patch-ingredient">
         Try an ingredient here
       </label>
@@ -120,7 +195,7 @@ export function PatchDialog(props: PatchDialogProps) {
           </option>
         ))}
       </select>
-      <div className="patch-actions">
+      <div className="patch-actions" ref={open ? actions : null}>
         <button
           type="button"
           id="patch-sprinkle"

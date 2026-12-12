@@ -8,6 +8,7 @@ import {
   type IngredientId,
   type World,
 } from "./simulation.ts";
+import { patchReadings, type SprinkleNote } from "./naturalist.ts";
 import {
   loadSave,
   parseSave,
@@ -22,6 +23,7 @@ export const CENTER_PATCH = 30;
 export interface GameState {
   world: World;
   history: World[];
+  lastSprinkle: SprinkleNote | null;
   ingredient: IngredientId;
   target: number;
   paused: boolean;
@@ -48,10 +50,13 @@ export interface Game {
 
 export function createGame(storage: SaveStorage | null): Game {
   const saved = loadSave(storage);
+  // Keep notes only as long as their undo snapshots, outside the save format.
+  const undoNotes = new WeakMap<World, SprinkleNote>();
 
   let state: GameState = {
     world: saved.status === "loaded" ? saved.world : createWorld(),
     history: saved.status === "loaded" ? saved.history : [],
+    lastSprinkle: null,
     ingredient: "herbs",
     target: CENTER_PATCH,
     paused: false,
@@ -80,8 +85,16 @@ export function createGame(storage: SaveStorage | null): Game {
     return saving;
   };
 
-  const replaceWorld = (world: World, history = withHistory()) => {
-    update({ world, history, target: CENTER_PATCH });
+  const replaceWorld = (
+    world: World,
+    history = withHistory(),
+    lastSprinkle: SprinkleNote | null = null,
+  ) => {
+    if (state.lastSprinkle) {
+      undoNotes.set(state.world, state.lastSprinkle);
+    }
+
+    update({ world, history, lastSprinkle, target: lastSprinkle?.after.id ?? CENTER_PATCH });
     persist();
   };
 
@@ -96,14 +109,17 @@ export function createGame(storage: SaveStorage | null): Game {
     selectIngredient: (ingredient) => update({ ingredient }),
     setTarget: (target) => update({ target }),
     sprinkle(cellId = state.target) {
-      const before = state.world.discovered.length;
-      const history = withHistory();
-      const world = addIngredient(state.world, state.ingredient, cellId);
+      const { world: before, ingredient } = state;
+      const world = addIngredient(before, ingredient, cellId);
 
-      update({ world, history, target: cellId });
-      persist();
+      replaceWorld(world, withHistory(), {
+        ingredient,
+        tick: world.tick,
+        before: patchReadings(before, cellId),
+        after: patchReadings(world, cellId),
+      });
 
-      return world.discovered.length > before
+      return world.discovered.length > before.discovered.length
         ? GUIDE.find((g) => g.id === world.discovered.at(-1))
         : undefined;
     },
@@ -114,7 +130,11 @@ export function createGame(storage: SaveStorage | null): Game {
         return false;
       }
 
-      update({ world, history: state.history.slice(0, -1) });
+      update({
+        world,
+        history: state.history.slice(0, -1),
+        lastSprinkle: undoNotes.get(world) ?? null,
+      });
       persist();
 
       return true;

@@ -32,6 +32,39 @@ test("one pinch allows one undo, and reset recenters a selected patch", () => {
   expect(world.cells[target]).toMatchObject({ q: 0, r: 0 });
 });
 
+test("the last sprinkle keeps its immediate readings through growth and undo", () => {
+  const game = createGame(memoryStorage());
+
+  game.selectIngredient("sugar");
+  game.sprinkle(12);
+  game.tick();
+  game.selectIngredient("water");
+  game.sprinkle(20);
+  game.undo();
+
+  expect(game.getState().world.cells[12].sugar).toBeLessThan(34);
+  expect(game.getState().lastSprinkle).toMatchObject({
+    ingredient: "sugar",
+    tick: 0,
+    before: { id: 12, sugar: 0 },
+    after: { id: 12, sugar: 34 },
+  });
+  game.undo();
+  expect(game.getState().lastSprinkle).toBeNull();
+});
+
+test("a fresh bowl clears the comparison and undo brings it back only in this session", () => {
+  const storage = memoryStorage();
+  const game = createGame(storage);
+
+  game.sprinkle();
+  game.reset();
+  expect(game.getState().lastSprinkle).toBeNull();
+  game.undo();
+  expect(game.getState().lastSprinkle?.ingredient).toBe("herbs");
+  expect(createGame(storage).getState().lastSprinkle).toBeNull();
+});
+
 test("undo after import restores the previous bowl before using the exported history", () => {
   const source = createGame(memoryStorage());
   const beforePinch = source.getState().world;

@@ -345,6 +345,7 @@ test("desktop, guide, and mobile have no serious accessibility violations", asyn
     ...(await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze()),
   });
   await page.locator("#inspect").click();
+  await page.locator("#patch-sprinkle").click();
   reports.push({
     surface: "mobile patch notebook",
     ...(await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze()),
@@ -408,10 +409,16 @@ test("patch notebook allows precise text-only play, explains stress, and restore
   await page.locator("#patch-ingredient").selectOption("water");
   await page.locator("#patch-sprinkle").click();
   await expect(page.locator("#patch-observation")).toContainText("Roots are growing");
+  const comparison = page.getByRole("table", { name: "Last sprinkle" });
+  await expect(page.getByRole("heading", { name: "Water on patch 31" })).toBeVisible();
+  await expect(comparison.getByRole("row", { name: "Local salt 72% 54%" })).toBeVisible();
+  await expect(comparison.getByRole("columnheader", { name: "Now" })).toHaveCount(0);
   await expect(page.locator("#patch-sprinkle")).toBeFocused();
   await page.locator("#patch-undo").click();
   expect(await snapshot(page)).toEqual(salted);
   await expect(page.locator("#patch-observation")).toContainText("Roots are wilting");
+  await expect(page.getByRole("heading", { name: "Sea salt on patch 31" })).toBeVisible();
+  await expect(comparison.getByRole("row", { name: "Local salt 36% 72%" })).toBeVisible();
   await page.screenshot({
     path: "test-results/patch-notebook.png",
     fullPage: true,
@@ -419,6 +426,28 @@ test("patch notebook allows precise text-only play, explains stress, and restore
   await page.keyboard.press("Escape");
   await expect(page.locator("#inspect")).toBeFocused();
   await expect(page.locator('[data-ingredient="water"]')).toHaveAttribute("aria-pressed", "true");
+});
+
+test("the notebook distinguishes a bowl-wide sprinkle from later weather on a small phone", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.goto("/");
+  await add(page, "chili");
+  const { tick } = await snapshot(page);
+  await expect.poll(async () => (await snapshot(page)).tick).toBeGreaterThan(tick);
+  await page.locator("#inspect").click();
+
+  const comparison = page.getByRole("table", { name: "Last sprinkle" });
+  await expect(comparison.getByRole("columnheader", { name: "Now" })).toBeVisible();
+  await expect(comparison.getByRole("row", { name: /Bowl warmth 26% 47%/ })).toBeVisible();
+  expect(
+    await page.locator("#patch-dialog").evaluate((el) => el.scrollWidth <= el.clientWidth),
+  ).toBe(true);
+  await page.locator("#patch-select").selectOption("12");
+  await expect(comparison).toBeHidden();
+  await page.locator("#patch-select").selectOption("30");
+  await expect(comparison).toBeVisible();
 });
 
 test("notebook undo rebuilds patch labels when it restores a different seed", async ({ page }) => {
@@ -462,6 +491,8 @@ test("named sproutling notes match immediate ferry mode and link to a home patch
   await page.locator("#patch-ingredient").selectOption("water");
   await page.locator("#patch-sprinkle").click();
   expect((await snapshot(page)).doses).toBe(w.doses + 1);
+  await page.screenshot({ path: "test-results/mobile-comparison.png" });
+  await expect(page.locator("#patch-sprinkle")).toBeInViewport();
   await page.locator("#patch-undo").click();
   expect(await snapshot(page)).toEqual(w);
   await expect(page.locator("#patch-sprinkle")).toBeVisible();

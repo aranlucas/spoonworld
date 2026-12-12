@@ -20,6 +20,8 @@ For development, run `pnpm dev`. [Portless](https://github.com/vercel-labs/portl
 
 Pick an ingredient, then tap a patch. **Field guide** offers clues and resident observations; **Read this patch** provides native controls and text readings for precise experiments. Focus the bowl to select a patch with arrow keys and sprinkle with **Enter**. Keys **1–7** select ingredients, **Space** pauses, and **Z** undoes.
 
+After a sprinkle, open **Read this patch** on the patch you used. The notebook compares the patch and bowl readings that changed immediately. Let the bowl grow and come back to see a **Now** column alongside **Before** and **After**. The comparison follows Undo for the current session and stays out of saved worlds.
+
 **Undo** keeps twelve snapshots from ingredient additions, seed changes, resets, and imports. **Reset** recreates the current seeded island. Ecology pauses while a dialog is open or the tab is hidden; there is no background time catch-up. Decorative movement continues during an explicit pause.
 
 Worlds stay in this browser’s local storage. Use **Export** for a portable backup; **Import** includes the exported field notes and undo history, with the previous bowl first to undo. Invalid imports leave the current world intact. If saving fails, export before leaving and use **Retry save** when storage is available. An unreadable saved world starts a fresh bowl; import a backup to recover it.

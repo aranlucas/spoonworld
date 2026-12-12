@@ -315,6 +315,7 @@ export function App(props: AppProps) {
       <PatchDialog
         open={dialog === "patch"}
         world={world}
+        lastSprinkle={state.lastSprinkle}
         target={target}
         ingredient={ingredient}
         canUndo={history.length > 0}
