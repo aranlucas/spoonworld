@@ -199,6 +199,33 @@ test("export/import preserves world; invalid file leaves bowl untouched", async 
   expect(await snapshot(page)).toEqual(before);
 });
 
+test("invalid field notes in older import history leave the bowl and its undo intact", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await pause(page);
+  const initial = await snapshot(page);
+  await add(page, "herbs");
+  const active = await snapshot(page);
+  const world = createWorld("portable");
+
+  await page.locator("#import-file").setInputFiles({
+    name: "damaged-history.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(
+      JSON.stringify({
+        world,
+        history: [{ ...world, discovered: ["rain", "rain"] }, world],
+      }),
+    ),
+  });
+  await expect(page.locator("#toast")).toContainText("not a valid");
+  expect(await snapshot(page)).toEqual(active);
+  await page.locator("#undo").click();
+  expect(await snapshot(page)).toEqual(initial);
+  await expect(page.locator("#undo")).toBeDisabled();
+});
+
 test("a rejected import and undoing a valid import preserve the active notebook", async ({
   page,
 }) => {
