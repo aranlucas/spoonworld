@@ -82,6 +82,38 @@ test("undo after import restores the previous bowl before using the exported his
   expect(target.getState().world).toEqual(beforePinch);
 });
 
+test("loading skips damaged undo snapshots without losing the bowl or granting notes", () => {
+  const storage = memoryStorage();
+  const game = createGame(storage);
+  const initial = game.getState().world;
+  game.sprinkle();
+  const grove = game.getState().world;
+  game.sprinkle();
+  const active = game.getState().world;
+
+  storage.setItem(
+    SAVE_KEY,
+    JSON.stringify({
+      world: active,
+      history: [
+        initial,
+        { ...grove, discovered: undefined },
+        { ...grove, discovered: ["rain", "rain"] },
+        { ...grove, discovered: ["unknown"] },
+        grove,
+      ],
+    }),
+  );
+
+  const restored = createGame(storage);
+  expect(restored.getState().world).toEqual(active);
+  expect(restored.undo()).toBe(true);
+  expect(restored.getState().world).toEqual(grove);
+  expect(restored.undo()).toBe(true);
+  expect(restored.getState().world).toEqual(initial);
+  expect(restored.undo()).toBe(false);
+});
+
 test("ticks advance the world, persist every fifth tick, and notify subscribers", () => {
   const storage = memoryStorage();
   const game = createGame(storage);

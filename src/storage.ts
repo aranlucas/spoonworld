@@ -10,6 +10,14 @@ const SaveSchema = z.object({
   history: z.array(WorldSchema).max(MAX_HISTORY),
 });
 
+// Local recovery can salvage the active bowl. File imports must validate every snapshot.
+const LocalSaveSchema = SaveSchema.extend({
+  history: z
+    .array(WorldSchema.nullable().catch(null))
+    .max(MAX_HISTORY)
+    .transform((history) => history.filter((world) => world !== null)),
+});
+
 export type SaveData = z.infer<typeof SaveSchema>;
 
 export type LoadResult =
@@ -19,12 +27,16 @@ export type LoadResult =
 
 export type SaveStorage = Pick<Storage, "getItem" | "setItem">;
 
-export function parseSave(raw: string): SaveData {
+function readSave(raw: string, schema: z.ZodType<SaveData>): SaveData {
   if (raw.length > MAX_SAVE_BYTES || new TextEncoder().encode(raw).byteLength > MAX_SAVE_BYTES) {
     throw new Error("This world file is too large or unreadable.");
   }
 
-  return SaveSchema.parse(JSON.parse(raw));
+  return schema.parse(JSON.parse(raw));
+}
+
+export function parseSave(raw: string): SaveData {
+  return readSave(raw, SaveSchema);
 }
 
 export function serializeSave(world: World, history: World[]): string {
@@ -39,7 +51,7 @@ export function loadSave(storage: SaveStorage | null): LoadResult {
 
     const raw = storage.getItem(SAVE_KEY);
 
-    return raw ? { ...parseSave(raw), status: "loaded" } : { status: "empty" };
+    return raw ? { ...readSave(raw, LocalSaveSchema), status: "loaded" } : { status: "empty" };
   } catch {
     return { status: "invalid" };
   }
