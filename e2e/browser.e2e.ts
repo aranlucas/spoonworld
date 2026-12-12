@@ -1,6 +1,6 @@
 import { test, expect, type Page, type Locator } from "@playwright/test";
 import { readFile, mkdir, writeFile } from "node:fs/promises";
-import { createWorld, type IngredientId } from "@/simulation.ts";
+import { createWorld, type IngredientId, type World } from "@/simulation.ts";
 import { parseSave } from "@/storage.ts";
 import { AxeBuilder } from "@axe-core/playwright";
 import { collectExternalRequests } from "@test/helpers/external-requests";
@@ -197,6 +197,50 @@ test("export/import preserves world; invalid file leaves bowl untouched", async 
   });
   await expect(page.locator("#toast")).toContainText("not a valid");
   expect(await snapshot(page)).toEqual(before);
+});
+
+test("a rejected import and undoing a valid import preserve the active notebook", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await pause(page);
+  await add(page, "herbs");
+  const saved = await snapshot(page);
+  expect(saved.discovered).toEqual(["grove"]);
+
+  await page.locator("#inspect").click();
+  await page.locator("#patch-select").selectOption("12");
+  await page.locator("#patch-ingredient").selectOption("sugar");
+  await page.locator("#patch-sprinkle").click();
+  const active = await snapshot(page);
+  const sweetness = page.getByRole("row", { name: "Sweetness 0% 34%" });
+  await expect(sweetness).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  const importBowl = (world: Partial<World>) =>
+    page.locator("#import-file").setInputFiles({
+      name: "bowl.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify({ world, history: [] })),
+    });
+
+  await importBowl({ ...saved, discovered: undefined });
+  await expect(page.locator("#toast")).toContainText("not a valid");
+  expect(await snapshot(page)).toEqual(active);
+  await page.locator("#inspect").click();
+  await expect(sweetness).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  await importBowl(saved);
+  await expect(page.locator("#toast")).toContainText("World imported");
+  await add(page, "herbs");
+  expect((await snapshot(page)).discovered).toEqual(["grove"]);
+  await page.locator("#undo").click();
+  expect(await snapshot(page)).toEqual(saved);
+  await page.locator("#undo").click();
+  expect(await snapshot(page)).toEqual(active);
+  await page.locator("#inspect").click();
+  await expect(sweetness).toBeVisible();
 });
 
 test("corrupt saved data recovers to a usable new bowl", async ({ page }) => {
