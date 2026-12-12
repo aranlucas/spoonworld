@@ -792,11 +792,51 @@ dialog h2 {
   line-height: 1.7;
   color: var(--muted);
 }
+.sprinkle-comparison {
+  margin-top: 18px;
+  border-left: 3px solid var(--green);
+  padding-left: 13px;
+  font-size: 13px;
+}
+.sprinkle-comparison h3 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 6px;
+  font: 19px var(--serif);
+}
+.sprinkle-comparison .icon {
+  color: var(--green);
+  width: 18px;
+  height: 18px;
+}
+.sprinkle-comparison table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.sprinkle-comparison th,
+.sprinkle-comparison td {
+  padding: 4px 0;
+  font-weight: 400;
+}
+.sprinkle-comparison th:first-child {
+  text-align: left;
+}
+.sprinkle-comparison thead {
+  color: var(--muted);
+  font: 11px var(--mono);
+}
+.sprinkle-comparison tbody tr {
+  border-top: 1px solid var(--line);
+}
 .patch-actions {
   display: flex;
   align-items: center;
   gap: 18px;
   margin-top: 15px;
+  scroll-margin-bottom: 20px;
 }
 .patch-actions .sprinkle-button {
   flex: 1;

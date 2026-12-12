@@ -4,6 +4,7 @@ import {
   isBriny,
   residentMode,
   type Cell,
+  type IngredientId,
   type Resident,
   type World,
 } from "./simulation.ts";
@@ -27,6 +28,19 @@ export const residentName = (resident: Resident): string => NAMES[resident.id];
 
 export const patchName = (cell: Cell): string =>
   `Patch ${cell.id + 1} · ${cell.land ? "meadow" : "sea"} (${cell.q}, ${cell.r})`;
+
+export function patchReadings(world: World, target: number) {
+  const { heat, humidity, salinity, fizz } = world;
+
+  return { ...world.cells[target], heat, humidity, salinity, fizz };
+}
+
+export interface SprinkleNote {
+  ingredient: IngredientId;
+  tick: number;
+  before: ReturnType<typeof patchReadings>;
+  after: ReturnType<typeof patchReadings>;
+}
 
 export function residentObservation(world: World, resident: Resident): string {
   const mode = residentMode(world, resident);
