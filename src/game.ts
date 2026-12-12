@@ -30,6 +30,11 @@ export interface GameState {
   saving: boolean;
 }
 
+interface UndoNotebook {
+  lastSprinkle: SprinkleNote | null;
+  target?: number;
+}
+
 export interface Game {
   getState: () => GameState;
   subscribe: (listener: () => void) => () => void;
@@ -50,8 +55,8 @@ export interface Game {
 
 export function createGame(storage: SaveStorage | null): Game {
   const saved = loadSave(storage);
-  // Keep notes only as long as their undo snapshots, outside the save format.
-  const undoNotes = new WeakMap<World, SprinkleNote>();
+  // Keep session-only notebook state with each undo snapshot.
+  const undoNotebook = new WeakMap<World, UndoNotebook>();
 
   let state: GameState = {
     world: saved.status === "loaded" ? saved.world : createWorld(),
@@ -90,9 +95,11 @@ export function createGame(storage: SaveStorage | null): Game {
     history = withHistory(),
     lastSprinkle: SprinkleNote | null = null,
   ) => {
-    if (state.lastSprinkle) {
-      undoNotes.set(state.world, state.lastSprinkle);
-    }
+    // Replacing the bowl recenters the notebook. Undoing a sprinkle keeps the current selection.
+    undoNotebook.set(state.world, {
+      lastSprinkle: state.lastSprinkle,
+      target: lastSprinkle ? undefined : state.target,
+    });
 
     update({ world, history, lastSprinkle, target: lastSprinkle?.after.id ?? CENTER_PATCH });
     persist();
@@ -130,10 +137,13 @@ export function createGame(storage: SaveStorage | null): Game {
         return false;
       }
 
+      const notebook = undoNotebook.get(world);
+
       update({
         world,
         history: state.history.slice(0, -1),
-        lastSprinkle: undoNotes.get(world) ?? null,
+        lastSprinkle: notebook?.lastSprinkle ?? null,
+        target: notebook?.target ?? state.target,
       });
       persist();
 
