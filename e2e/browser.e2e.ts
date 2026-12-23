@@ -49,6 +49,13 @@ test("desktop boots without errors or third-party requests; screenshot", async (
   expect(headers["x-content-type-options"]).toBe("nosniff");
   await expect(page.locator("canvas")).toBeVisible();
   await expect(page.locator("#offline-status")).toHaveText("Offline ready");
+  // A small app change should not invalidate the entire game engine download.
+  const entry = await page.locator('script[type="module"][src]').getAttribute("src");
+  const script = await context.request.get(new URL(entry ?? "", page.url()).href);
+
+  expect(script.headers()["content-type"]).toContain("javascript");
+  expect(script.headers()["cache-control"]).toContain("immutable");
+  expect((await script.body()).length).toBeLessThan(500_000);
   await expect(page.locator("h1")).toHaveText("A world by the spoonful.");
   await page.waitForTimeout(300);
   await page.screenshot({
@@ -316,6 +323,14 @@ test("production works after an offline reload, including ingredients and persis
   const before = await snapshot(page);
   await context.setOffline(true);
   await page.reload();
+
+  const icon = await page.evaluate(async () => {
+    const response = await fetch("/icon.svg", { cache: "no-store" });
+
+    return response.headers.get("content-type");
+  });
+
+  expect(icon).toContain("image/svg+xml");
   await expect(page.locator("canvas")).toBeVisible();
   await pause(page);
   expect(await snapshot(page)).toEqual(before);

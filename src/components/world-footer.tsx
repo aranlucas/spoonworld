@@ -20,8 +20,11 @@ export function WorldFooter({ game, seed, saving, notify, onOpenSeed }: WorldFoo
     if (import.meta.env.PROD && "serviceWorker" in navigator) {
       registerSW({
         immediate: true,
-        onRegisteredSW: () =>
-          void navigator.serviceWorker.ready.then(() => setOffline("Offline ready")),
+        onRegisteredSW: () => {
+          navigator.serviceWorker.ready
+            .then(() => setOffline("Offline ready"))
+            .catch(() => setOffline("Offline cache unavailable"));
+        },
         onRegisterError: () => setOffline("Offline cache unavailable"),
       });
     }
