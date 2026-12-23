@@ -32,7 +32,7 @@
     "@aranlucas/oxforge": "0.3.4",
     "@axe-core/playwright": "4.14.1",
     "@cloudflare/build-output-utils": "1.0.5",
-    "@cloudflare/vite-plugin": "2.2.2",
+    "@cloudflare/vite-plugin": "2.2.3",
     "@e2e-dev/web": "0.17.2",
     "@playwright/test": "1.66.1",
     "@types/node": "^26.6.12",
