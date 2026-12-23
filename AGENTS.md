@@ -1,3 +1,15 @@
+## Verify: one command
+
+Before handing work back, run what the pre-push hook runs:
+
+```sh
+CI=1 E2E_TELEMETRY_DISABLED=1 pnpm run check:ci
+```
+
+- Runs lint, format check, typecheck, unit tests, the production build, then the Playwright and `e2e` browser suites against that build. These are the checks CI runs.
+- Takes about 30 seconds on an Apple silicon laptop with Chromium already installed; the first run also downloads Chromium. Needs no secrets, but needs `pnpm` on `PATH` and port 4188 free.
+- Does not cover: CI's Linux environment, its frozen-lockfile install or its optional `reproduce-baseline` job; deployment or the live Cloudflare site; Firefox, WebKit or physical devices; screen-reader use or long sessions.
+
 ## Scripts: native first
 
 Before adding a script file (`scripts/`, `bin/`, `tools/`, root `*.sh|*.py|*.mjs`) or a package script that runs one, take the first rung that works:
