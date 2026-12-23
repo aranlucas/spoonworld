@@ -7,7 +7,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { describeWorld, GUIDE, INGREDIENTS, type World } from "./simulation.ts";
+import { describeWorld, foundNotes, GUIDE, INGREDIENTS, type World } from "./simulation.ts";
 import { useWorldClock } from "./use-world-clock.ts";
 import type { Game } from "./game.ts";
 import type { Sound } from "./audio.ts";
@@ -228,7 +228,7 @@ export function App(props: AppProps) {
         <button type="button" className="text-button guide-button" onClick={openGuide}>
           <Icon name="book" /> Field guide{" "}
           <span className="guide-count">
-            {world.discovered.length}/{GUIDE.length}
+            {foundNotes(world).length}/{GUIDE.length}
           </span>
         </button>
       </header>

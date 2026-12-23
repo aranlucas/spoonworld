@@ -12,6 +12,8 @@ const MAX_DOSES = 1_000_000;
 
 const MAX_WORLD_EVENTS = 6;
 
+const MAX_UNKNOWN_NOTES = 32;
+
 export type IngredientId = "herbs" | "water" | "salt" | "chili" | "sugar" | "lemon" | "soda";
 
 export type Glyph = "leaf" | "drop" | "salt" | "chili" | "cube" | "lemon" | "jar";
@@ -64,7 +66,19 @@ export const GUIDE = [
   },
 ] as const;
 
-const GuideIdSchema = z.enum(GUIDE.map((entry) => entry.id));
+export type GuideId = (typeof GUIDE)[number]["id"];
+
+const GUIDE_IDS: ReadonlySet<string> = new Set(GUIDE.map((entry) => entry.id));
+
+// A later version may save notes this one has not heard of. Keep them, so its worlds survive a
+// round trip, but bound them so undo history stays under the save limit.
+const DiscoveredSchema = z
+  .array(z.string().min(1).max(40))
+  .refine((ids) => new Set(ids).size === ids.length, "Duplicate notes.")
+  .refine(
+    (ids) => ids.filter((id) => !GUIDE_IDS.has(id)).length <= MAX_UNKNOWN_NOTES,
+    "Too many unknown notes.",
+  );
 
 const ResidentModeSchema = z.enum(["flying", "sailing", "nesting", "wandering"]);
 
@@ -109,14 +123,10 @@ const WorldFieldsSchema = z.object({
   fizz: level,
   cells: z.array(CellSchema).length(61),
   residents: z.array(ResidentSchema).length(RESIDENT_COUNT),
-  discovered: z
-    .array(GuideIdSchema)
-    .refine((ids) => new Set(ids).size === ids.length, "Duplicate notes."),
+  discovered: DiscoveredSchema,
   doses: z.int().min(0).max(MAX_DOSES),
   events: z.array(WorldEventSchema).max(MAX_WORLD_EVENTS),
 });
-
-export type GuideId = z.infer<typeof GuideIdSchema>;
 
 export type ResidentMode = z.infer<typeof ResidentModeSchema>;
 
@@ -339,6 +349,10 @@ export const isRaining = (world: World): boolean => world.heat >= 42 && world.hu
 
 export const hasBubbleFerries = (world: World): boolean => world.fizz > 10;
 
+/** The field notes this version can show; `discovered` may also hold a later version's ids. */
+export const foundNotes = (world: World): GuideEntry[] =>
+  GUIDE.filter((entry) => world.discovered.includes(entry.id));
+
 function discover(world: World) {
   const conditions: Record<GuideId, boolean> = {
     grove: world.cells.some((c) => c.land && c.herbs >= 45 && c.moisture >= 30 && c.salt < 65),
@@ -544,7 +558,7 @@ export function describeWorld(world: World): string {
   const forests = world.cells.filter((c) => c.land && c.herbs >= 45).length;
   const blooms = world.cells.filter((c) => c.flowers > 5).length;
 
-  return `${world.residents.length} sproutlings. ${forests} wooded patches. ${blooms} flowering patches. ${weather(world).name}. ${world.discovered.length} of ${GUIDE.length} field notes found.`;
+  return `${world.residents.length} sproutlings. ${forests} wooded patches. ${blooms} flowering patches. ${weather(world).name}. ${foundNotes(world).length} of ${GUIDE.length} field notes found.`;
 }
 
 export const validateWorld = (value: unknown): value is World =>

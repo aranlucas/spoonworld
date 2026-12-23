@@ -9,6 +9,7 @@ import {
   random,
   hashSeed,
   type IngredientId,
+  type World,
 } from "@/simulation.ts";
 import { MAX_SAVE_BYTES, parseSave, serializeSave, saveWorld, loadSave } from "@/storage.ts";
 
@@ -112,6 +113,25 @@ describe("storage", () => {
     expect(parseSave(raw).world.discovered).toEqual(discovered);
   });
 
+  test("a bowl full of later field notes can still discover ours and reload", () => {
+    const later = Array.from({ length: 32 }, (_, i) => `later-${i}`.padEnd(40, "🌿"));
+    let world: World = { ...createWorld(), discovered: later };
+    const history: World[] = [];
+
+    for (const { id } of INGREDIENTS) {
+      history.push(world);
+      world = addIngredient(world, id, 30);
+    }
+
+    while (history.length < 12) {
+      history.push(world);
+    }
+
+    expect(world.discovered.slice(0, 32)).toEqual(later);
+    expect(world.discovered).toContain("grove");
+    expect(parseSave(serializeSave(world, history))).toEqual({ world, history });
+  });
+
   test("simulation limits preserve the latest events and history across tick wrap", () => {
     const previous = {
       ...createWorld("portable"),
@@ -156,8 +176,13 @@ describe("storage", () => {
     const invalid = [
       { ...w, version: 99 },
       { ...w, heat: null },
-      { ...w, discovered: ["fake"] },
+      { ...w, discovered: "grove" },
+      { ...w, discovered: [7] },
+      { ...w, discovered: [""] },
+      { ...w, discovered: ["x".repeat(41)] },
       { ...w, discovered: ["grove", "grove"] },
+      { ...w, discovered: ["mangrove", "mangrove"] },
+      { ...w, discovered: Array.from({ length: 33 }, (_, i) => `later-${i}`) },
       { ...w, cells: [] },
       { ...w, cells: w.cells.map((c) => ({ ...c, land: !c.land })) },
       { ...w, residents: w.residents.slice(0, -1) },

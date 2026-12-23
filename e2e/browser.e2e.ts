@@ -206,6 +206,36 @@ test("export/import preserves world; invalid file leaves bowl untouched", async 
   expect(await snapshot(page)).toEqual(before);
 });
 
+test("a later version's field notes stay hidden but survive reload and export", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await pause(page);
+  const world = { ...createWorld("portable"), discovered: ["mangrove", "rain"] };
+
+  await page.locator("#import-file").setInputFiles({
+    name: "later-version.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify({ world, history: [] })),
+  });
+  await expect(page.locator("#toast")).toContainText("World imported");
+  await page.reload();
+  await pause(page);
+  await expect(page.locator(".guide-count")).toHaveText("1/5");
+  await expect(page.locator("#world-summary")).toContainText("1 of 5 field notes found");
+
+  await page.getByRole("button", { name: /^Field guide/ }).click();
+  await expect(page.locator("#guide-progress")).toContainText("1 of 5 wonders found");
+  await expect(page.locator(".guide-entry.discovered")).toHaveCount(1);
+  await expect(page.locator("#guide-dialog")).not.toContainText(/mangrove/i);
+  await page.keyboard.press("Escape");
+
+  const downloadPromise = page.waitForEvent("download");
+  await page.locator("#export").click();
+  const exported = await readFile(await (await downloadPromise).path(), "utf8");
+  expect(parseSave(exported).world.discovered).toEqual(["mangrove", "rain"]);
+});
+
 test("invalid field notes in older import history leave the bowl and its undo intact", async ({
   page,
 }) => {
