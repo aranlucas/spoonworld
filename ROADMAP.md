@@ -29,6 +29,8 @@ Acceptance: imports preserve the current bowl on failure, storage limits are vis
 
 Add an authored discovery only when it offers a new interaction with existing ingredients. One candidate is a sequencing-dependent surprise: a rain-watered salty grove becoming a miniature mangrove coast. Give it a gentle clue and a deterministic regression.
 
+Release order: the mangrove note adds an id to the saved `discovered` list, and versions before unknown ids were tolerated reject any bowl that contains it. Ship the note only in a later release, once a version that tolerates unknown ids has been live for a while, so cached tabs and rollbacks can still open newer saves.
+
 ## Further experiments
 
 - Playtest the patch notebook and resident notes with VoiceOver, including live changes and focus restoration.

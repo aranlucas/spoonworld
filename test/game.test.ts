@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
 import { createGame } from "@/game.ts";
+import { createWorld } from "@/simulation.ts";
 import { parseSave, SAVE_KEY } from "@/storage.ts";
 
 function memoryStorage() {
@@ -99,7 +100,7 @@ test("loading skips damaged undo snapshots without losing the bowl or granting n
         initial,
         { ...grove, discovered: undefined },
         { ...grove, discovered: ["rain", "rain"] },
-        { ...grove, discovered: ["unknown"] },
+        { ...grove, discovered: [null] },
         grove,
       ],
     }),
@@ -112,6 +113,34 @@ test("loading skips damaged undo snapshots without losing the bowl or granting n
   expect(restored.undo()).toBe(true);
   expect(restored.getState().world).toEqual(initial);
   expect(restored.undo()).toBe(false);
+});
+
+test("field notes from a later version survive loading, play, undo, export and import", () => {
+  const initial = { ...createWorld(), discovered: ["mangrove"] };
+  const active = { ...initial, discovered: ["mangrove", "rain", "tidepool"] };
+  const storage = memoryStorage();
+  storage.setItem(SAVE_KEY, JSON.stringify({ world: active, history: [initial] }));
+
+  const game = createGame(storage);
+  expect(game.loadStatus).toBe("loaded");
+  expect(game.getState().world).toEqual(active);
+
+  expect(game.sprinkle()?.id).toBe("grove");
+  const played = game.getState().world;
+  expect(played.discovered).toEqual(["mangrove", "rain", "tidepool", "grove"]);
+  expect(createGame(storage).getState().world).toEqual(played);
+
+  const target = createGame(memoryStorage());
+  target.importSave(game.exportSave());
+  expect(target.getState().world).toEqual(played);
+  expect(parseSave(target.exportSave()).world).toEqual(played);
+
+  const restored = createGame(storage);
+  restored.undo();
+  expect(restored.getState().world).toEqual(active);
+  restored.undo();
+  expect(restored.getState().world).toEqual(initial);
+  expect(createGame(storage).getState().world).toEqual(initial);
 });
 
 test("ticks advance the world, persist every fifth tick, and notify subscribers", () => {

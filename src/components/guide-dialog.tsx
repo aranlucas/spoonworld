@@ -1,4 +1,4 @@
-import { GUIDE, type World } from "../simulation.ts";
+import { foundNotes, GUIDE, type World } from "../simulation.ts";
 import { residentName, residentObservation } from "../naturalist.ts";
 import { Icon } from "../icon.tsx";
 import { Dialog } from "./dialog.tsx";
@@ -45,7 +45,7 @@ export function GuideDialog(props: GuideDialogProps) {
       </details>
       <div id="guide-progress">
         <span>
-          {world.discovered.length} of {GUIDE.length} wonders found
+          {foundNotes(world).length} of {GUIDE.length} wonders found
         </span>
         <span className="progress-dots">
           {GUIDE.map((g) => (
