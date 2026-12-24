@@ -1,6 +1,6 @@
 ---
 name: verify
-description: Verify Spoonworld by playing the production build in a headless browser. Sprinkle ingredients, check the ecology, saves, undo, import and offline play. Use before shipping a change to the game, UI, storage or service worker; skip for docs-only or test-only changes.
+description: Verify Spoonworld by playing the production build in a headless browser. Sprinkle ingredients, check the ecology, saves, undo, import, phone layout and offline play. Use before shipping a change to the game, UI, storage or service worker; skip for docs-only or test-only changes.
 ---
 
 # Verify Spoonworld
@@ -9,64 +9,61 @@ description: Verify Spoonworld by playing the production build in a headless bro
 
 ## Launch
 
-Port 4188 must be free; the test suites use it too.
+Run from the repo root. All blocks share one shell; a new shell needs this block again, without the build.
 
 ```sh
-OUT=$(mktemp -d); echo $OUT
-pnpm install --frozen-lockfile && pnpm build
-node_modules/.bin/vite preview --host 127.0.0.1 --port 4188 --strictPort > $OUT/app.log 2>&1 & echo $! > $OUT/app.pid
-curl -s -o /dev/null -w '%{http_code}\n' --retry 20 --retry-delay 1 --retry-connrefused http://127.0.0.1:4188/
-pw() { (cd $OUT && npx -y @playwright/cli@latest -s=spoonworld "$@"); }
-pw open http://127.0.0.1:4188/
+ROOT=$PWD; EVIDENCE=${VERIFY_EVIDENCE:-$(mktemp -d)}; PORT=${VERIFY_PORT:-4198}; URL=http://127.0.0.1:$PORT
+pnpm install --frozen-lockfile && pnpm build && git rev-parse HEAD > $EVIDENCE/commit
+app() { cd $ROOT && exec node_modules/.bin/vite preview --host 127.0.0.1 --port $PORT --strictPort; }
+app > $EVIDENCE/app.log 2>&1 & APP=$!
+curl -s -o /dev/null -w '%{http_code}\n' --retry 20 --retry-delay 1 --retry-connrefused $URL/
+pw() { (cd $EVIDENCE && $ROOT/node_modules/.bin/playwright cli -s=spoonworld-$PORT "$@"); }
+state() { pw --raw eval '() => { const w = window.spoonworld.snapshot(); return w.doses + " " + w.discovered }'; }
+pw open $URL/ | head -1; pw --raw run-code "async page => { await page.getByText('Offline ready').waitFor(); return 'offline ready' }"
 ```
 
-Ready when curl prints `200` and `pw find "Offline ready"` matches. Always test a build: the dev server has no service worker. A new shell needs `OUT` and `pw` again; the browser session survives.
+Ready means `200` and `offline ready`, then a passing doctor. Always test a build: the dev server has no service worker. The browser session starts empty and holds the only save, so there is nothing to seed. If the browser is missing, run `pnpm exec playwright install chromium`.
+
+The test suites use port 4188, so they can run at the same time. Two checkouts can run side by side with different `VERIFY_PORT` values. Two runs in one checkout cannot: they share the build output.
+
+## Doctor
+
+Read-only. Run it before you drive, and again when something looks wrong.
+
+```sh
+kill -0 $APP && [ "$(lsof -nP -tiTCP:$PORT -sTCP:LISTEN)" = "$APP" ] && echo "port $PORT is ours"
+[ "$(cat $EVIDENCE/commit)" = "$(git rev-parse HEAD)" ] && echo "built from HEAD"; git status --short -- src public index.html
+curl -s $URL/ | cmp - .cloudflare/output/v1/workers/default/assets/index.html && echo "serving this build"
+```
+
+Expect all three lines and no changed files. Rebuild if there are any.
 
 ## Drive
 
-`window.spoonworld.snapshot()` returns the live world. It is large, so read single fields. Pause first, or the ecology changes under your assertions.
+Follow the [feature map](features/README.md). Run every feature your change can reach, then try to break your own change.
+
+`window.spoonworld.snapshot()` returns the live world. It is large, so read single fields. Pause first, or the ecology changes under your checks. `state` prints the dose count and the field notes found.
 
 ```sh
-state() { pw --raw eval '() => { const w = window.spoonworld.snapshot(); return w.doses + " " + w.discovered }'; }
-# Sprinkle: "1 grove", then "2 grove,glow"
-pw --raw click '#pause'
-pw --raw click '#sprinkle' && state
-pw --raw click '[data-ingredient="sugar"]' && pw --raw click '#sprinkle' && state
-# Reload keeps "2 grove,glow"; undo goes back to "1 grove"
-pw --raw reload && pw --raw click '#pause' && state
-pw --raw click '#undo' && state
-# A bad import: "not a valid Spoonworld save", state unchanged
-echo '{"hello":42}' > $OUT/broken.json
-pw --raw click '#import' && pw --raw upload broken.json
-pw --raw eval '() => document.querySelector("#toast").textContent' && state
-# Offline: the game still loads and still counts a dose
-pw network-state-set offline && pw --raw reload
-pw --raw click '#pause' && pw --raw click '#sprinkle' && state
-pw network-state-set online
-# Phone: true means no sideways scroll
-pw screenshot --full-page --filename=desktop.png
-pw resize 390 844
-pw --raw eval '() => document.documentElement.scrollWidth <= innerWidth'
-pw screenshot --full-page --filename=phone.png
 pw console warning
 ```
 
-Open both screenshots: the bowl must show an island with sproutlings.
+Expect `Errors: 0, Warnings: 0`. The console covers the current page, so check it before a reload too.
 
-Then try to break your change:
+## Evidence
 
-- Press on the bowl, drag off it and release; right-click the bowl. Neither may add a dose.
-- Play from the keyboard: focus `#world-view`, move with arrows, **Enter** sprinkles, **1**–**7** pick, **Z** undoes.
-- Corrupt the save. The game rewrites it on unload, so leave first: `pw goto http://127.0.0.1:4188/manifest.webmanifest`, `pw localstorage-set spoonworld.save.v1 bad`, then `pw goto http://127.0.0.1:4188/`. Expect a fresh, playable bowl and "The previous save could not be read".
-- Reset, or change the seed (`#seed-open`), then undo. The old world must come back exactly.
-- Export, reset, then import the file from `$OUT/.playwright-cli/`. Doses and field notes must match.
+Screenshots, exports, page snapshots and `app.log` go to `$EVIDENCE`, outside the repo. Capture the action and the state after a reload. Open every screenshot.
 
 ## Clean up
 
 ```sh
-pw close; kill $(cat $OUT/app.pid)
+pw close; kill $APP; wait $APP 2>/dev/null
+lsof -nP -iTCP:$PORT -sTCP:LISTEN || echo "port $PORT is free"
+ls -d $EVIDENCE && git status --short
 ```
+
+Stop only this process. Keep `$EVIDENCE`. `git status` must show only your own changes.
 
 ## Report
 
-Give each step you ran, the `state` before and after, console errors, and the screenshot paths in `$OUT`. If the build or launch failed, quote the error from `$OUT/app.log`.
+Give each feature you ran, `state` before and after, console errors and the paths in `$EVIDENCE`. If the build or launch failed, quote the error. Say what was not covered: other browsers, real phones, sound and the live site.
