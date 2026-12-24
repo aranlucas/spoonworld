@@ -12,7 +12,7 @@ description: Verify Spoonworld by playing the production build in a headless bro
 Run from the repo root. All blocks share one shell; a new shell needs this whole block again. It always builds, so the doctor knows what was built.
 
 ```sh
-ROOT=$PWD; EVIDENCE=${VERIFY_EVIDENCE:-$(mktemp -d)}; RUN=$(mktemp -d)
+ROOT=$PWD; EVIDENCE=${VERIFY_EVIDENCE:-$(mktemp -d)}; mkdir -p "$EVIDENCE"; RUN=$(mktemp -d)
 sources() { git -C $ROOT ls-files -co --exclude-standard -z -- ':!.agents' ':!.claude' ':!e2e' ':!journeys' ':!test'; }
 fingerprint() { (cd $ROOT && sources | xargs -0 shasum 2>&1); }
 changed_since_build() { (cd $ROOT && sources | xargs -0 sh -c 'find "$@" -newer "$0"' $EVIDENCE/sources 2>&1); }
