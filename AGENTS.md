@@ -6,33 +6,11 @@ Before handing work back, run what the pre-push hook runs:
 CI=1 E2E_TELEMETRY_DISABLED=1 pnpm run check:ci
 ```
 
-- Runs lint, format check, typecheck, unit tests, the production build, then the Playwright and `e2e` browser suites against that build. These are the checks CI runs.
-- Takes about 30 seconds on an Apple silicon laptop with Chromium already installed; the first run also downloads Chromium. Needs no secrets, but needs `pnpm` on `PATH` and port 4188 free.
-- Does not cover: CI's Linux environment, its frozen-lockfile install or its optional `reproduce-baseline` job; deployment or the live Cloudflare site; Firefox, WebKit or physical devices; screen-reader use or long sessions.
+- Takes about 30 seconds with Chromium installed. Needs `pnpm` on `PATH` and port 4188 free, but no secrets.
+- Does not cover deployment, Firefox, WebKit, physical devices, screen-reader use or long sessions. Report those as unchecked.
 
-## Scripts: native first
+## Conventions
 
-Before adding a script file (`scripts/`, `bin/`, `tools/`, root `*.sh|*.py|*.mjs`) or a package script that runs one, take the first rung that works:
-
-1. A flag or subcommand of a tool the repo already uses (`<tool> --help`).
-2. Declarative config for that tool (`pnpm-workspace.yaml`, `vite.config.ts`, `cloudflare.config.ts`, `vitest.config.ts`, `playwright.config.ts`, `oxfmt.config.ts`).
-3. A maintained plugin for that tool.
-4. A one-line package.json script that calls a native command.
-5. A test in the existing runner (Vitest for unit tests; Playwright for browser tests), for anything that asserts.
-6. A custom script, only for behavior specific to this repo. Its first comment names the native rung it couldn't use and why. It has a test in the existing runner, and the PR that adds it quotes that comment.
-
-## Code: libraries first
-
-Before hand-writing general-purpose code, use a well-maintained library: actively released, widely adopted, typed, and a fit for this stack. Reach for one already in the dependencies first. Write custom code for domain logic and for the glue no library covers. A PR that adds a dependency says why it was picked; a PR that hand-writes something a library covers names the library and why it didn't fit.
-
-- Game rendering and scene lifecycle → `phaser`.
-- Simulation and saved-state validation → `zod`.
-
-## Tests: behavior first
-
-- Before adding a test, identify the specific behavior, a credible mistake it should catch, and an independently justified expected result.
-- Prefer small, fast, reliable tests whose failures identify the broken behavior. Use integration/E2E tests for interactions isolated tests cannot establish.
-- Do not reproduce implementation logic in assertions or mocks.
-- Protect contracts, not incidental internal structure.
-- Distinguish temporary development scaffolding from checks worth maintaining.
-- Never delete or weaken a failing test just to make the suite pass.
+- **Scripts:** before adding a script file or a script entry that runs one, try a flag of an existing tool, its config, a maintained plugin, a one-line native command, then a test in the existing runner. A custom script is only for repo-specific behavior: its first comment says which native option failed and why, it has a test, and the PR quotes that comment.
+- **Libraries:** before hand-writing general-purpose code, use a maintained, typed library, preferring existing dependencies. A PR that adds a dependency says why; a PR that hand-writes covered functionality names the library and why it didn't fit.
+- **Tests:** first state the behavior protected, a credible mistake it should catch, and an independently justified expected result. Test contracts, not internals; don't repeat implementation logic in assertions or mocks. Never delete or weaken a failing test to make the suite pass.
