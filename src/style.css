@@ -200,6 +200,8 @@ h3 {
   text-transform: none;
 }
 #world-view {
+  display: grid;
+  place-items: center;
   width: 100%;
   aspect-ratio: 960/640;
   overflow: hidden;
@@ -1367,7 +1369,8 @@ dialog h2 {
   }
   #world-view canvas {
     transform: scale(1.28);
-    transform-origin: 50% 48%;
+    /* Zooming from near the bottom keeps the caption inside the frame. */
+    transform-origin: 50% 98%;
   }
 }
 
