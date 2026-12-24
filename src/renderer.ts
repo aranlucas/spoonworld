@@ -390,7 +390,9 @@ export function mountWorld(parent: HTMLElement, callbacks: WorldCallbacks): Worl
     transparent: true,
     scene: BowlScene,
     fps: { target: 30, forceSetTimeOut: true },
-    scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+    // The stylesheet centres the canvas. Phaser would measure it after the phone
+    // zoom, and so shift it to the left.
+    scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.NO_CENTER },
     audio: { noAudio: true },
     render: { antialias: true, roundPixels: false },
     input: { mouse: false, touch: false },

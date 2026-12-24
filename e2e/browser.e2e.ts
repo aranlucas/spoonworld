@@ -397,6 +397,57 @@ test.describe("touch device", () => {
   });
 });
 
+for (const width of [390, 360]) {
+  test(`the bowl is centred and taps land where the player aims at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/");
+    await pause(page);
+
+    const offCentre = async () => {
+      const [canvas, view] = await Promise.all([
+        box(page.locator("canvas")),
+        box(page.locator("#world-view")),
+      ]);
+
+      return Math.abs(canvas.x + canvas.width / 2 - (view.x + view.width / 2));
+    };
+
+    expect(await offCentre()).toBeLessThanOrEqual(1);
+
+    // The leftmost and rightmost patches sit at these points of the 960 by 640 scene.
+    for (const [x, y, q, r] of [
+      [288, 332, -4, 0],
+      [672, 332, 4, 0],
+    ]) {
+      // Each tap reads the target that it changed.
+      // eslint-disable-next-line no-await-in-loop
+      const canvas = await box(page.locator("canvas"));
+      // eslint-disable-next-line no-await-in-loop
+      await page.mouse.click(
+        canvas.x + (canvas.width * x) / 960,
+        canvas.y + (canvas.height * y) / 640,
+      );
+
+      // eslint-disable-next-line no-await-in-loop
+      const target = await page.evaluate(() => {
+        const { cells } = window.spoonworld.snapshot();
+        const id = window.spoonworld.selected().target;
+
+        return cells.find((cell) => cell.id === id);
+      });
+
+      expect(target).toMatchObject({ q, r });
+    }
+
+    // Rotating the phone and back must not move the bowl.
+    await page.setViewportSize({ width: 844, height: width });
+    await page.setViewportSize({ width, height: 844 });
+    await expect.poll(offCentre).toBeLessThanOrEqual(1);
+  });
+}
+
 test("keyboard and reduced motion work; resources remain bounded", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
