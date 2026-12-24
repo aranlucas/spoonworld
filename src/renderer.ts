@@ -288,12 +288,15 @@ export function mountWorld(parent: HTMLElement, callbacks: WorldCallbacks): Worl
   const particles: Particle[] = [];
 
   class BowlScene extends Phaser.Scene {
-    bowl: Phaser.Textures.CanvasTexture | null = null;
-
     create() {
       this.game.canvas.setAttribute("aria-hidden", "true");
-      this.bowl = this.textures.createCanvas("bowl", 960, 640);
-      this.add.image(0, 0, "bowl").setOrigin(0);
+      // Draw on the visible canvas once Phaser has cleared it. A CanvasTexture sets
+      // willReadFrequently, so the browser would draw each frame on the CPU, then copy it here.
+      this.game.events.on(
+        Phaser.Core.Events.POST_RENDER,
+        (_renderer: Phaser.Renderer.Canvas.CanvasRenderer, _time: number, delta: number) =>
+          this.paint(delta),
+      );
       const canvas = this.game.canvas;
 
       const position = (event: PointerEvent) => {
@@ -355,10 +358,11 @@ export function mountWorld(parent: HTMLElement, callbacks: WorldCallbacks): Worl
         }
       });
     }
-    update(_time: number, delta: number) {
-      const context = this.bowl?.context;
 
-      if (!context) {
+    paint(delta: number) {
+      const { context } = this.game;
+
+      if (!(context instanceof CanvasRenderingContext2D)) {
         return;
       }
 
