@@ -17,7 +17,7 @@ sources() { git -C $ROOT ls-files -co --exclude-standard -z -- ':!.agents' ':!.c
 fingerprint() { (cd $ROOT && sources | xargs -0 shasum 2>&1); }
 changed_since_build() { (cd $ROOT && sources | xargs -0 sh -c 'find "$@" -newer "$0"' $EVIDENCE/sources 2>&1); }
 output() { (cd $ROOT/.cloudflare/output && find . -type f -print0 | sort -z | xargs -0 shasum); }
-fingerprint > $EVIDENCE/sources; pnpm install --frozen-lockfile && pnpm build && output > $EVIDENCE/build || echo "BUILD FAILED: stop here"
+fingerprint > $EVIDENCE/sources; HUSKY=0 pnpm install --frozen-lockfile && pnpm build && output > $EVIDENCE/build || echo "BUILD FAILED: stop here"
 export PORTLESS_STATE_DIR=$RUN/portless PORTLESS_HTTPS=0 PORTLESS_SYNC_HOSTS=0
 export PORTLESS_PORT=$(node -e 'const s=require("net").createServer().listen(0,"127.0.0.1",()=>{console.log(s.address().port);s.close()})')
 portless() { $ROOT/node_modules/.bin/portless "$@"; }
@@ -72,7 +72,7 @@ Screenshots, exports, page snapshots and `app.log` go to `$EVIDENCE`, outside th
 
 ```sh
 pw close; kill $APP; wait $APP 2>/dev/null
-echo "routes left: $(portless list --json | jq '.routes | length')"; portless proxy stop; rm -rf "$RUN"
+echo "routes left: $(portless list --json | jq '.routes | length')"; [ -s "$PORTLESS_STATE_DIR/proxy.pid" ] && portless proxy stop; rm -rf "$RUN"
 ls -d $EVIDENCE && git status --short
 ```
 
