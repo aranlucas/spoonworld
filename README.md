@@ -1,6 +1,10 @@
 # Spoonworld
 
-A tiny ingredient ecology toy, served in a ceramic bowl. Sprinkle a pantry ingredient onto a patch and follow five field-guide clues to discover what grows. The ecology is deliberately fictional. No account, backend, AI provider, or API key is needed.
+[Grow a world](https://spoonworld.lucasarango.space/)
+
+Start with a ceramic bowl and seven pantry ingredients. Sprinkle sea salt on water or mix herbs and sugar, then follow the five field-guide clues to see what grows. The ecology is fictional and runs entirely in your browser.
+
+![A spoon sprinkles salt above a ceramic bowl of tiny trees, lemon crystals and winding streams.](public/cover.jpg)
 
 ## Run
 
