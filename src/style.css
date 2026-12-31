@@ -3,7 +3,6 @@
   --ink: #3e493b;
   --muted: #616e57;
   --line: #dfded0;
-  --rust: #b76445;
   --green: #648255;
   --serif: Georgia, "Times New Roman", serif;
   --sans: "Avenir Next", Avenir, "Trebuchet MS", sans-serif;
@@ -96,13 +95,6 @@ button:hover {
 .brand-mark .icon {
   width: 23px;
   height: 23px;
-}
-.brand-dot {
-  font-family: var(--sans);
-  font-size: 10px;
-  align-self: flex-start;
-  margin-top: 6px;
-  margin-left: -8px;
 }
 .edition {
   font-family: var(--mono);

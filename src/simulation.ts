@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const WORLD_VERSION = 1 as const;
+const WORLD_VERSION = 1 as const;
 
 export const MAX_HISTORY = 12;
 
@@ -16,7 +16,7 @@ const MAX_UNKNOWN_NOTES = 32;
 
 export type IngredientId = "herbs" | "water" | "salt" | "chili" | "sugar" | "lemon" | "soda";
 
-export type Glyph = "leaf" | "drop" | "salt" | "chili" | "cube" | "lemon" | "jar";
+type Glyph = "leaf" | "drop" | "salt" | "chili" | "cube" | "lemon" | "jar";
 
 export const GUIDE = [
   {
@@ -66,7 +66,7 @@ export const GUIDE = [
   },
 ] as const;
 
-export type GuideId = (typeof GUIDE)[number]["id"];
+type GuideId = (typeof GUIDE)[number]["id"];
 
 const GUIDE_IDS: ReadonlySet<string> = new Set(GUIDE.map((entry) => entry.id));
 
@@ -133,8 +133,6 @@ export type ResidentMode = z.infer<typeof ResidentModeSchema>;
 export type Cell = z.infer<typeof CellSchema>;
 
 export type Resident = z.infer<typeof ResidentSchema>;
-
-export type WorldEvent = z.infer<typeof WorldEventSchema>;
 
 export type World = z.infer<typeof WorldFieldsSchema>;
 
@@ -244,7 +242,7 @@ export const INGREDIENTS: readonly Ingredient[] = [
   },
 ];
 
-export const clamp = (n: number, min = 0, max = 100): number => Math.max(min, Math.min(max, n));
+const clamp = (n: number, min = 0, max = 100): number => Math.max(min, Math.min(max, n));
 
 export function hashSeed(seed: string): number {
   let hash = 2166136261;

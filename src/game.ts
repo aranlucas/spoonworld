@@ -18,9 +18,9 @@ import {
   type SaveStorage,
 } from "./storage.ts";
 
-export const CENTER_PATCH = 30;
+const CENTER_PATCH = 30;
 
-export interface GameState {
+interface GameState {
   world: World;
   history: World[];
   lastSprinkle: SprinkleNote | null;
