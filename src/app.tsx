@@ -46,6 +46,9 @@ interface AppProps {
   sound: Sound;
 }
 
+const INVALID_SAVE =
+  "The previous save could not be read. A fresh bowl is ready; you can import a backup.";
+
 export function App(props: AppProps) {
   const { game, sound } = props;
   const state = useSyncExternalStore(game.subscribe, game.getState);
@@ -54,17 +57,11 @@ export function App(props: AppProps) {
   const [dialog, setDialog] = useState<OpenDialog>(null);
 
   const [toast, setToast] = useState<Toast | null>(() =>
-    game.loadStatus === "invalid"
-      ? {
-          text: "The previous save could not be read. A fresh bowl is ready; you can import a backup.",
-        }
-      : null,
+    game.loadStatus === "invalid" ? { text: INVALID_SAVE } : null,
   );
 
   const [announcement, setAnnouncement] = useState(() =>
-    game.loadStatus === "invalid"
-      ? "The previous save could not be read. A fresh bowl is ready; you can import a backup."
-      : "",
+    game.loadStatus === "invalid" ? INVALID_SAVE : "",
   );
 
   const renderer = useRef<WorldRenderer | null>(null);

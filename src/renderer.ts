@@ -57,10 +57,34 @@ export interface WorldCallbacks {
   onTap: (cellId: number) => void;
 }
 
-export const project = (cell: Cell) => ({
+const project = (cell: Cell) => ({
   x: 480 + (cell.q + cell.r / 2) * 48,
   y: 332 + cell.r * 27 - (cell.land ? 25 : 0),
 });
+
+function paint(ctx: Ctx, fill: Paint, stroke?: string) {
+  if (fill) {
+    ctx.fillStyle = fill;
+    ctx.fill();
+  }
+
+  if (stroke) {
+    ctx.strokeStyle = stroke;
+    ctx.stroke();
+  }
+}
+
+function trace(ctx: Ctx, points: Point[]) {
+  ctx.beginPath();
+
+  for (const [index, point] of points.entries()) {
+    if (index === 0) {
+      ctx.moveTo(...point);
+    } else {
+      ctx.lineTo(...point);
+    }
+  }
+}
 
 const ellipse = (
   ctx: Ctx,
@@ -74,52 +98,18 @@ const ellipse = (
   ctx.beginPath();
   ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
 
-  if (fill) {
-    ctx.fillStyle = fill;
-    ctx.fill();
-  }
-
-  if (stroke) {
-    ctx.strokeStyle = stroke;
-    ctx.stroke();
-  }
+  paint(ctx, fill, stroke);
 };
 
 function path(ctx: Ctx, points: Point[], fill: Paint, stroke?: string) {
-  ctx.beginPath();
-
-  for (const [index, point] of points.entries()) {
-    if (index === 0) {
-      ctx.moveTo(...point);
-    } else {
-      ctx.lineTo(...point);
-    }
-  }
-
+  trace(ctx, points);
   ctx.closePath();
 
-  if (fill) {
-    ctx.fillStyle = fill;
-    ctx.fill();
-  }
-
-  if (stroke) {
-    ctx.strokeStyle = stroke;
-    ctx.stroke();
-  }
+  paint(ctx, fill, stroke);
 }
 
 function line(ctx: Ctx, points: Point[], color: string, width = 2) {
-  ctx.beginPath();
-
-  for (const [index, point] of points.entries()) {
-    if (index === 0) {
-      ctx.moveTo(...point);
-    } else {
-      ctx.lineTo(...point);
-    }
-  }
-
+  trace(ctx, points);
   ctx.strokeStyle = color;
   ctx.lineWidth = width;
   ctx.stroke();
@@ -406,9 +396,6 @@ export function mountWorld(parent: HTMLElement, callbacks: WorldCallbacks): Worl
     ctx.clearRect(0, 0, 960, 640);
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = "#d8d2bf";
-    ctx.lineWidth = 1;
 
     for (const [x, y] of [
       [164, 195],
@@ -529,9 +516,11 @@ export function mountWorld(parent: HTMLElement, callbacks: WorldCallbacks): Worl
 
     ctx.restore();
 
-    const cells = w.cells.toSorted((a, b) => project(a).y - project(b).y || a.q - b.q);
+    const land = w.cells
+      .filter((cell) => cell.land)
+      .toSorted((a, b) => project(a).y - project(b).y || a.q - b.q);
 
-    for (const c of cells.filter((cell) => cell.land)) {
+    for (const c of land) {
       const { x, y } = project(c);
 
       const points: Point[] = [
@@ -607,7 +596,7 @@ export function mountWorld(parent: HTMLElement, callbacks: WorldCallbacks): Worl
 
     const objects: Drawable[] = [];
 
-    for (const c of cells.filter((cell) => cell.land)) {
+    for (const c of land) {
       const p = project(c);
 
       if (c.herbs > 40) {
