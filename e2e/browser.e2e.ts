@@ -478,6 +478,42 @@ test("keyboard and reduced motion work; resources remain bounded", async ({ page
   expect((await snapshot(page)).doses).toBe(25);
 });
 
+test("arrow keys move the patch marker while the mouse still rests on the bowl", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await pause(page);
+
+  const bowl = await box(page.locator("canvas"));
+
+  const picture = () =>
+    page.evaluate(() =>
+      document.querySelector<HTMLCanvasElement>("#world-view canvas")?.toDataURL(),
+    );
+
+  await page.mouse.click(bowl.x + bowl.width * 0.5, bowl.y + bowl.height * (307 / 640));
+  await page.keyboard.press("ArrowLeft");
+  expect((await page.evaluate(() => window.spoonworld.selected())).target).toBe(29);
+  await page.waitForTimeout(300);
+  const resting = await picture();
+
+  // Away from the bowl, the marker always shows the patch that Enter will use.
+  await page.mouse.move(1, 1);
+  await page.waitForTimeout(300);
+  expect(resting === (await picture())).toBe(true);
+});
+
+test("holding Space pauses once", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("#world-view").focus();
+  await page.keyboard.down("Space");
+  // Each further down without an up is an automatic key repeat.
+  await page.keyboard.down("Space");
+  await page.keyboard.up("Space");
+  await expect(page.locator("#pause")).toHaveAttribute("aria-pressed", "true");
+});
+
 test("desktop, guide, and mobile have no serious accessibility violations", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("canvas")).toBeVisible();

@@ -87,6 +87,17 @@ describe("simulation", () => {
     expect(w.heat).toBeLessThan(26);
   });
 
+  test("sweet herbs flower on land but not on the open sea", () => {
+    const world = createWorld();
+    const sea = world.cells.findIndex((c) => !c.land);
+
+    const grow = (id: number) =>
+      stepWorld(addIngredient(addIngredient(world, "herbs", id), "sugar", id), 20);
+
+    expect(grow(30).cells[30].flowers).toBeGreaterThan(5);
+    expect(grow(sea).cells[sea].flowers).toBe(0);
+  });
+
   test("long randomized simulation stays finite and bounded", () => {
     let w = createWorld("stress");
     const rng = random(hashSeed("actions"));

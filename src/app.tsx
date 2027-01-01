@@ -154,7 +154,11 @@ export function App(props: AppProps) {
 
     if (e.code === "Space" && !["BUTTON", "SUMMARY"].includes(element?.tagName ?? "")) {
       e.preventDefault();
-      togglePause();
+
+      // Holding the key repeats it, which would flip the pause many times.
+      if (!e.repeat) {
+        togglePause();
+      }
     }
 
     if (e.key.toLowerCase() === "z") {
