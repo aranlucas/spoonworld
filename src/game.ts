@@ -80,8 +80,22 @@ export function createGame(storage: SaveStorage | null): Game {
 
   const withHistory = () => [...state.history, state.world].slice(-MAX_HISTORY);
 
+  let lastSaved: Pick<GameState, "world" | "history"> | null = null;
+
   const persist = () => {
-    const saving = saveWorld(storage, state.world, state.history);
+    const { world, history } = state;
+
+    // An idle tab saves again when it closes. Skip that, or it would overwrite newer play in
+    // another tab.
+    if (lastSaved?.world === world && lastSaved.history === history) {
+      return true;
+    }
+
+    const saving = saveWorld(storage, world, history);
+
+    if (saving) {
+      lastSaved = { world, history };
+    }
 
     if (saving !== state.saving) {
       update({ saving });

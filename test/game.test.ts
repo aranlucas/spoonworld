@@ -160,3 +160,18 @@ test("ticks advance the world, persist every fifth tick, and notify subscribers"
   game.tick();
   expect(observedTicks).toEqual([1, 2, 3, 4, 5]);
 });
+
+test("closing an idle second tab keeps what was played in the other tab", () => {
+  const storage = memoryStorage();
+  const idle = createGame(storage);
+  idle.persist();
+  const played = createGame(storage);
+  played.sprinkle();
+
+  idle.persist();
+
+  expect(createGame(storage).getState().world).toEqual(played.getState().world);
+  // The idle tab still saves once something changes in it.
+  idle.sprinkle(12);
+  expect(createGame(storage).getState().world).toEqual(idle.getState().world);
+});

@@ -735,6 +735,8 @@ export function mountWorld(parent: HTMLElement, callbacks: WorldCallbacks): Worl
     },
     setTarget(id) {
       selected = id;
+      // A mouse left on the bowl must not hide where the arrow keys went.
+      hovered = null;
     },
     pause(value) {
       if (value) {

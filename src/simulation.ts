@@ -524,7 +524,7 @@ export function stepWorld(previous: World, steps = 1): World {
 
       c.sugar = clamp(c.sugar - 0.025);
       c.flowers = clamp(
-        c.flowers + (c.herbs > 35 && c.sugar > 15 && c.moisture > 25 ? 0.5 : -0.12),
+        c.flowers + (c.land && c.herbs > 35 && c.sugar > 15 && c.moisture > 25 ? 0.5 : -0.12),
       );
       c.acid = clamp(c.acid - 0.015);
       c.soda = clamp(c.soda - 0.015);
